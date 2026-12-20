@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Low Poly Racer</title>
+<meta name="claude:search" content="Ein 3D-Rennspiel im Browser im Stil von Kenneys Starter Kit Racing: Low-Poly-Trucks und Motorrad auf Rundkursen aus Streckenkacheln, umgeben von realistischer Natur. Man fährt gegen KI-Gegner oder Freunde im Multiplayer, driftet für Boosts und wählt Welten wie Blumenwiese, Strand, Herbst, Winter oder Canyon mit Regen, Gewitter, Schnee und Nebel. Läuft auf PC mit Tastatur oder Controller und auf dem Handy mit Touch-Steuerung.">
+<meta name="description" content="3D-Rennspiel im Browser: Kenney-Trucks auf Kachelstrecken, realistische Natur, Multiplayer, PC und Handy.">
+<meta name="theme-color" content="#0b121b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="assets/fonts/russo-one-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/exo2-800-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+<div id="fx" class="hidden">
+  <canvas id="fx-drops"></canvas>
+  <div id="fx-frost"></div>
+  <div id="fx-speed"></div>
+  <div id="fx-hit"></div>
+  <div id="fx-flash"></div>
+</div>
+
+<!-- Laden -->
+<div id="loading" class="screen show">
+  <div class="load-box">
+    <div class="logo"><span>LOW POLY</span><b>RACER</b></div>
+    <div class="bar"><i id="load-bar"></i></div>
+    <p id="load-text">Lade …</p>
+  </div>
+</div>
+
+<!-- Menü -->
+<div id="menu" class="screen" data-panel="p-main">
+  <div class="menu-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="menu-corner">
+    <button type="button" class="corner-btn" id="btn-fullscreen" aria-label="Vollbild" title="Vollbild">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9V4h5v2H6v3H4zm10-5h6v5h-2V6h-4V4zM4 15h2v3h3v2H4v-5zm14 0h2v5h-5v-2h3v-3z"/></svg>
+    </button>
+  </div>
+  <div class="menu-side">
+    <div class="logo"><span>LOW POLY</span><b>RACER</b></div>
+
+    <section class="panel show" id="p-main">
+      <nav class="menu-list" aria-label="Hauptmenü">
+        <button type="button" class="mi mi-solo" data-go="p-solo"><i>01</i><span><b>Einzelspieler</b><small>Rennen gegen KI-Fahrer auf 8 Strecken</small></span><em aria-hidden="true"></em></button>
+        <button type="button" class="mi mi-mp" data-go="p-mp"><i>02</i><span><b>Multiplayer</b><small>Mit bis zu 8 Freunden online</small></span><em aria-hidden="true"></em></button>
+        <button type="button" class="mi" id="btn-editor"><i>03</i><span><b>Strecken-Editor</b><small>Eigene Kurse bauen und testen</small></span><em aria-hidden="true"></em></button>
+        <button type="button" class="mi" data-go="p-settings"><i>04</i><span><b>Einstellungen</b><small>Grafik, Kamera, Sound, Handy</small></span><em aria-hidden="true"></em></button>
+        <button type="button" class="mi" data-go="p-help"><i>05</i><span><b>Steuerung</b><small>Tastatur, Controller und Touch</small></span><em aria-hidden="true"></em></button>
+      </nav>
+      <p class="credits">Fahrzeuge, Streckenteile &amp; Sounds: <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a> (CC0)</p>
+    </section>
+
+    <section class="panel" id="p-paint">
+      <h2>Lackiererei</h2>
+      <div class="pp-stage"><img id="pp-img" alt="Vorschau der Lackierung"></div>
+      <div class="field"><label>Lackfarbe</label><div class="swatches" id="pp-c1"></div></div>
+      <div class="field"><label>Zweitfarbe (Muster)</label><div class="swatches" id="pp-c2"></div></div>
+      <div class="field"><label>Muster</label><div class="seg wrap" id="pp-pat"></div></div>
+      <div class="field"><label>Lackart</label><div class="seg" id="pp-fin"></div></div>
+      <div class="field"><label>Startnummer (0 = keine)</label><div class="stepper" id="pp-num"></div></div>
+      <div class="row"><button class="btn" id="pp-rand" type="button">Zufällig</button><button class="btn" id="pp-reset" type="button">Zurücksetzen</button></div>
+      <button class="btn ghost" data-go="p-main">Zurück</button>
+    </section>
+
+    <section class="panel" id="p-solo">
+      <h2>Einzelspieler</h2>
+      <div id="solo-form" class="form"></div>
+      <button class="btn primary" id="btn-solo-start">Rennen starten</button>
+      <button class="btn ghost" data-go="p-main">Zurück</button>
+    </section>
+
+    <section class="panel" id="p-mp">
+      <h2>Multiplayer</h2>
+      <p class="hint">Bis zu 8 Spieler. Einer erstellt einen Raum und schickt den Code oder Link an die anderen. Die Geräte verbinden sich direkt miteinander.</p>
+      <button class="btn primary" id="btn-host">Raum erstellen</button>
+      <div class="join">
+        <input id="in-code" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Raum-Code">
+        <button class="btn" id="btn-join">Beitreten</button>
+      </div>
+      <p class="status" id="mp-status"></p>
+      <button class="btn ghost" data-go="p-main">Zurück</button>
+    </section>
+
+    <section class="panel" id="p-lobby">
+      <h2>Lobby</h2>
+      <div class="code-box">
+        <span>Raum-Code</span>
+        <strong id="lobby-code">-----</strong>
+        <div class="row"><button class="btn small" id="btn-copy">Link kopieren</button><button class="btn small" id="btn-share">Teilen</button></div>
+      </div>
+      <ul class="players" id="lobby-players"></ul>
+      <div id="lobby-form" class="form"></div>
+      <p class="status" id="lobby-status"></p>
+      <button class="btn primary" id="btn-lobby-start">Rennen starten</button>
+      <button class="btn ghost" id="btn-leave">Raum verlassen</button>
+    </section>
+
+    <section class="panel" id="p-settings">
+      <h2>Einstellungen</h2>
+      <div class="field"><label>Grafik</label><div class="seg" id="set-quality"></div></div>
+      <div class="field"><label>Kamera</label><div class="seg" id="set-camera"></div></div>
+      <div class="field"><label>Sound</label><div class="seg" id="set-sound"></div></div>
+      <div class="field"><label for="set-volume">Lautstärke</label><input type="range" id="set-volume" min="0" max="100"></div>
+      <div class="field"><label>Handy-Steuerung</label><div class="seg" id="set-layout"></div></div>
+      <div class="field"><label>Auto-Gas (Handy)</label><div class="seg" id="set-autogas"></div></div>
+      <div class="field"><label>Lenkhilfe</label><div class="seg" id="set-assist"></div></div>
+      <div class="field"><label>Vibration (Handy)</label><div class="seg" id="set-vibrate"></div></div>
+      <div class="field"><label>Bildschirm-Effekte (Tropfen, Frost, Blitze)</label><div class="seg" id="set-screenfx"></div></div>
+      <div class="field"><label>Namen über den Autos</label><div class="seg" id="set-labels"></div></div>
+      <p class="hint">Grafik-Änderungen werden beim nächsten Rennen vollständig übernommen.</p>
+      <button class="btn ghost" data-go="p-main">Zurück</button>
+    </section>
+
+    <section class="panel" id="p-help">
+      <h2>Steuerung</h2>
+      <table class="keys">
+        <tr><th>Gas / Bremse</th><td><kbd>W</kbd> <kbd>S</kbd> oder <kbd>↑</kbd> <kbd>↓</kbd></td></tr>
+        <tr><th>Lenken</th><td><kbd>A</kbd> <kbd>D</kbd> oder <kbd>←</kbd> <kbd>→</kbd></td></tr>
+        <tr><th>Driften</th><td><kbd>Leertaste</kbd></td></tr>
+        <tr><th>Kamera</th><td><kbd>C</kbd></td></tr>
+        <tr><th>Zurück auf die Strecke</th><td><kbd>R</kbd></td></tr>
+        <tr><th>Pause</th><td><kbd>Esc</kbd> oder <kbd>P</kbd></td></tr>
+        <tr><th>Ton an/aus</th><td><kbd>M</kbd></td></tr>
+        <tr><th>Controller</th><td>RT Gas · LT Bremse · B Drift · Y Kamera</td></tr>
+        <tr><th>Handy</th><td>Joystick: Mit dem Daumen auf der linken Hälfte in die Richtung ziehen, in die das Fahrzeug fahren soll – es lenkt selbst dorthin. Rechte Hälfte: Bremse und Drift (Gas geht automatisch). Alternativ gibt es Pfeiltasten oder einen Schieberegler.</td></tr>
+      </table>
+      <p class="hint">Tipp: Lange Drifts laden die Leiste unten auf. Lässt du den Drift los, gibt es einen Boost. Die orangen Pfeilfelder geben ebenfalls Boost, die Bodenwellen bremsen dich.</p>
+      <p class="hint">Die Kamera „Kenney“ schaut wie im Starter Kit schräg von oben. Mit <kbd>C</kbd> wechselst du zur Verfolgerkamera.</p>
+      <button class="btn ghost" data-go="p-main">Zurück</button>
+    </section>
+  </div>
+
+  <aside class="garage" id="garage" aria-label="Garage">
+    <header class="g-head"><span class="g-tag">Garage</span><b id="g-car-name">Pickup</b></header>
+    <div class="g-stage"><img id="g-car-img" alt=""><div class="g-floor" aria-hidden="true"></div></div>
+    <div class="g-stats" id="g-stats"></div>
+    <div class="field"><label>Fahrzeug</label><div class="cars" id="car-types"></div></div>
+    <div class="field"><label>Lackierung</label><div class="swatches" id="car-colors"></div></div>
+    <button type="button" class="btn g-paint" data-go="p-paint">Lackiererei: Muster, Lackart, Startnummer</button>
+    <div class="field g-name"><label for="in-name">Fahrername</label><input id="in-name" maxlength="14" autocomplete="off" spellcheck="false"></div>
+  </aside>
+  <div class="menu-tip" id="menu-tip"><b>Tipp</b><span id="menu-tip-text"></span></div>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-tl">
+    <div class="pos"><b id="h-pos">1</b><span id="h-of">/1</span></div>
+    <div class="lap">Runde <b id="h-lap">1/3</b></div>
+    <div class="time" id="h-time">0:00.00</div>
+    <div class="best" id="h-best"></div>
+    <ol class="standings" id="h-standings"></ol>
+  </div>
+  <div class="hud-tr">
+    <canvas id="minimap" width="170" height="170"></canvas>
+    <button id="btn-pause" class="icon-btn" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+  </div>
+  <div class="hud-speed">
+    <div class="speed"><b id="h-speed">0</b><span>km/h</span></div>
+    <div class="meter"><i id="h-drift"></i></div>
+  </div>
+  <div id="h-msg" class="msg"></div>
+  <div id="countdown"></div>
+</div>
+
+<!-- Touch-Steuerung -->
+<div id="touch" class="hidden layout-stick">
+  <div id="t-pad">
+    <div id="t-left" class="t-btn"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" /></svg></div>
+    <div id="t-right" class="t-btn"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" /></svg></div>
+    <div id="t-knob"></div>
+  </div>
+  <div id="t-pedals">
+    <div id="t-drift" class="t-ped"><span>DRIFT</span></div>
+    <div id="t-brake" class="t-ped"><span>BREMSE</span></div>
+    <div id="t-gas" class="t-ped"><span>GAS</span></div>
+    <div id="t-auto">AUTO-GAS AN</div>
+  </div>
+  <div id="t-stick"><div id="t-sknob"></div></div>
+  <div id="t-hint">Linke Hälfte: lenken · rechte Hälfte: Pedale</div>
+</div>
+
+<!-- Strecken-Editor -->
+<div id="editor" class="hidden">
+  <div class="ed-top">
+    <button type="button" class="ed-b icon" data-ed="exit" aria-label="Editor schließen" title="Schließen">✕</button>
+    <span class="ed-brand">Strecken-Editor</span>
+    <button type="button" class="ed-b icon ed-more" data-ed="menu" aria-label="Datei-Menü">☰</button>
+    <input id="ed-name" class="ed-file" maxlength="24" aria-label="Name der Strecke" spellcheck="false" autocomplete="off">
+    <span class="ed-sep ed-file"></span>
+    <button type="button" class="ed-b ed-file" data-ed="new">Neu</button>
+    <button type="button" class="ed-b ed-file" data-ed="open">Öffnen</button>
+    <button type="button" class="ed-b ed-file" data-ed="save" title="Speichern (Strg+S)">Speichern</button>
+    <button type="button" class="ed-b ed-file" data-ed="share">Teilen</button>
+    <button type="button" class="ed-b ed-file" data-ed="import">Import</button>
+    <span class="ed-sep"></span>
+    <button type="button" class="ed-b icon" id="ed-undo" data-ed="undo" aria-label="Rückgängig" title="Rückgängig (Strg+Z)">↶</button>
+    <button type="button" class="ed-b icon" id="ed-redo" data-ed="redo" aria-label="Wiederholen" title="Wiederholen (Strg+Y)">↷</button>
+    <button type="button" class="ed-b icon ed-file" data-ed="grid" aria-label="Raster ein/aus" title="Raster (G)">#</button>
+    <button type="button" class="ed-b ed-test" data-ed="test">Testen ▶</button>
+  </div>
+  <div class="ed-side">
+    <div class="ed-tabs" id="ed-tabs">
+      <button type="button" data-tab="track"><i>◫</i>Strecke</button>
+      <button type="button" data-tab="parts"><i>◢</i>Teile</button>
+      <button type="button" data-tab="terrain"><i>⛰</i>Gelände</button>
+      <button type="button" data-tab="deco"><i>♣</i>Objekte</button>
+      <button type="button" data-tab="world"><i>☀</i>Welt</button>
+    </div>
+    <div id="ed-panel"></div>
+  </div>
+  <aside class="ed-insp" id="ed-insp" aria-label="Eigenschaften"></aside>
+  <div class="ed-view">
+    <button type="button" class="ed-b icon" data-ed="zoomin" aria-label="Hineinzoomen">+</button>
+    <button type="button" class="ed-b icon" data-ed="zoomout" aria-label="Herauszoomen">−</button>
+    <button type="button" class="ed-b icon" data-ed="view" aria-label="Ansicht drehen" title="Drehen (Q/E)">⟳</button>
+    <button type="button" class="ed-b icon" data-ed="top" aria-label="Draufsicht" title="Draufsicht (T)">⊤</button>
+    <button type="button" class="ed-b icon" data-ed="fit" aria-label="Ganze Strecke zeigen">⤢</button>
+  </div>
+  <div class="ed-status" id="ed-status"></div>
+  <div id="ed-modal" class="ed-modal hidden"><div class="dialog" id="ed-modal-body"></div></div>
+</div>
+
+<!-- Pause -->
+<div id="pause" class="screen overlay">
+  <div class="dialog">
+    <h2>Pause</h2>
+    <p class="hint" id="pause-note"></p>
+    <button class="btn primary" id="btn-resume">Weiter</button>
+    <button class="btn" id="btn-restart">Neustart</button>
+    <button class="btn" id="btn-pause-editor" style="display:none">Zurück zum Editor</button>
+    <button class="btn" id="btn-cam">Kamera</button>
+    <button class="btn" id="btn-sound-toggle">Sound aus</button>
+    <div class="row touch-only"><button class="btn small" id="btn-autogas">Auto-Gas</button><button class="btn small" id="btn-assist">Lenkhilfe</button></div>
+    <button class="btn small touch-only" id="btn-layout">Steuerung</button>
+    <button class="btn ghost" id="btn-quit">Hauptmenü</button>
+  </div>
+</div>
+
+<!-- Ergebnisse -->
+<div id="results" class="screen overlay">
+  <div class="dialog wide">
+    <h2 id="res-title">Ergebnis</h2>
+    <div class="scroll">
+      <table class="res">
+        <thead><tr><th>#</th><th>Fahrer</th><th>Zeit</th><th>Beste Runde</th></tr></thead>
+        <tbody id="res-body"></tbody>
+      </table>
+    </div>
+    <p class="status" id="res-status"></p>
+    <div class="row">
+      <button class="btn primary" id="btn-again">Nochmal</button>
+      <button class="btn" id="btn-res-editor" style="display:none">Zurück zum Editor</button>
+      <button class="btn" id="btn-res-menu">Hauptmenü</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="err" class="hidden"></div>
+
+<script src="lib/peerjs.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
