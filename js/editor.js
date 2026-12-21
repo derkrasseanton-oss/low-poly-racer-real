@@ -4,7 +4,7 @@
 // ------------------------------------------------------------
 import * as THREE from 'three';
 import { CONFIG, BIOMES, TIMES, WEATHERS } from './config.js';
-import { analyzeCells, DIRS, generateLayout, kenneyLayout, sanitizeLayout, rampMesh, drawLayoutPreview, solveLift, liftModel, bendGeometry, supportWalls, LEVEL_H, MAX_LEVEL } from './track.js';
+import { analyzeCells, DIRS, generateLayout, kenneyLayout, sanitizeLayout, rampMesh, drawLayoutPreview, solveLift, liftModel, bendGeometry, supportWalls, checkCrossings, LEVEL_H, MAX_LEVEL } from './track.js';
 import { KENNEY } from './kenney.js';
 import { canvasTexture, clamp, escapeHTML, smoothstep } from './util.js';
 import { MAPS, mapLayout } from './maps.js';
@@ -15,11 +15,16 @@ const TILE = CONFIG.TILE, TS = CONFIG.TS, BASE_Y = CONFIG.BASE_Y, HW = CONFIG.HW
 const ckey = (c) => `${c[0]},${c[1]}`;
 const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
 const adj = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1;
+/** Schlüssel je Überfahrt: erste Überfahrt "i,j", zweite (Brücke/Unterführung) "i,j~" */
+function visitKeys(path) {
+  const seen = new Set();
+  return path.map((c) => { const k = ckey(c); if (seen.has(k)) return k + '~'; seen.add(k); return k; });
+}
 const STORE = 'lowpolyracer-tracks-v1';
 const WIP = 'lowpolyracer-editor-wip';
 const $ = (id) => document.getElementById(id);
 
-const GROUND = { meadow: 0x86b85c, beach: 0xd9c98f, autumn: 0xa9a054, winter: 0xe9eff6, canyon: 0xd69a5e };
+const GROUND = { meadow: 0x86b85c, beach: 0xd9c98f, autumn: 0xa9a054, winter: 0xe9eff6, canyon: 0xd69a5e, alpine: 0x7cb256 };
 
 export const PROP_TOOLS = Object.fromEntries(Object.entries(ITEMS).map(([k, v]) => [k, { label: v.label }]));
 const TERRAIN_TOOLS = {
@@ -107,8 +112,12 @@ function pathTiles(path, closed) {
 function autoFinish(tiles) {
   const n = tiles.length;
   let best = -1, bestLen = 0;
+  const cnt = new Map();
+  for (const t of tiles) cnt.set(`${t.i},${t.j}`, (cnt.get(`${t.i},${t.j}`) || 0) + 1);
   for (let k = 0; k < n; k++) {
-    if (tiles[k].type !== 'S') continue;
+    if (tiles[k].type !== 'S' || cnt.get(`${tiles[k].i},${tiles[k].j}`) > 1) continue;
+    const pk = tiles[(k - 1 + n) % n];
+    if (cnt.get(`${pk.i},${pk.j}`) > 1) continue;
     let len = 0;
     for (let q = 1; q <= n && tiles[(k - q + n) % n].type === 'S'; q++) len++;
     if (len > bestLen || best < 0) { best = k; bestLen = len; }
@@ -124,7 +133,9 @@ export function dataToLayout(d) {
   if (fi < 0 || tiles[fi].type !== 'S') fi = autoFinish(tiles);
   if (fi < 0) return { error: 'Für Start/Ziel braucht die Strecke mindestens eine gerade Kachel.' };
   const cells = d.path.slice(fi).concat(d.path.slice(0, fi));
-  const idx = new Map(cells.map((c, k) => [ckey(c), k]));
+  const vk0 = visitKeys(d.path), vk = vk0.slice(fi).concat(vk0.slice(0, fi));
+  const idx = new Map();
+  cells.forEach((c, k) => { if (!idx.has(ckey(c))) idx.set(ckey(c), k); });
   const bumps = [], ramps = [], pads = [];
   for (const [kk, p] of Object.entries(d.pieces)) {
     const k = idx.get(kk);
@@ -133,12 +144,16 @@ export function dataToLayout(d) {
     else if (p.type === 'bump') bumps.push([k, p.lat]);
     else if (p.type === 'pad') pads.push([k, p.lat]);
   }
-  const lv = cells.map((c) => (d.levels && d.levels[ckey(c)]) | 0);
-  let lift = null;
+  const lv = cells.map((c, k) => (d.levels && d.levels[vk[k]]) | 0);
+  let lift = null, edges = null;
   if (lv.some((v) => v > 0)) {
     const res = solveLift(analyzeCells(cells), lv);
     if (res.err) return { error: `Höhe: ${res.err}` };
-    lift = lv;
+    lift = lv; edges = res.edges;
+  }
+  if (new Set(cells.map(ckey)).size !== cells.length) {
+    const cr = checkCrossings(analyzeCells(cells), edges);
+    if (cr.err) return { error: `Kreuzung: ${cr.err}` };
   }
   const sf = cells.map((c) => ((d.surfs && d.surfs[ckey(c)]) | 0));
   const L = sanitizeLayout({ name: d.name, cells, bumps, ramps, pads, lift, surf: sf.some((v) => v) ? sf : null, deco: d.tents, props: d.props, hills: d.hills, nature: d.nature, hilly: d.hilly, land: d.land || null });
@@ -153,10 +168,11 @@ export function layoutToData(L, name) {
   d.closed = true;
   d.finish = [L.cells[0][0], L.cells[0][1]];
   const at = (k) => (L.cells[k] ? ckey(L.cells[k]) : null);
+  const vk = visitKeys(L.cells);
   for (const [k, lat] of L.bumps || []) if (at(k)) d.pieces[at(k)] = { type: 'bump', lat };
   for (const [k] of L.ramps || []) if (at(k)) d.pieces[at(k)] = { type: 'ramp', lat: 0 };
   for (const [k, lat] of L.pads || []) if (at(k)) d.pieces[at(k)] = { type: 'pad', lat };
-  if (Array.isArray(L.lift)) L.lift.forEach((v, k) => { if (v > 0 && at(k)) d.levels[at(k)] = v; });
+  if (Array.isArray(L.lift)) L.lift.forEach((v, k) => { if (v > 0 && vk[k]) d.levels[vk[k]] = v; });
   if (Array.isArray(L.surf)) L.surf.forEach((v, k) => { if (v > 0 && at(k)) d.surfs[at(k)] = v; });
   d.tents = (L.deco || []).map((t) => [t[0], t[1], t[2] || 0]);
   d.props = (L.props || []).map((p) => p.slice());
@@ -208,7 +224,7 @@ export function codeToData(text) {
   }
   const fin = (v, a, z, def = 0) => { const x = Number(v); return Number.isFinite(x) ? clamp(x, a, z) : def; };
   if (o.sf && typeof o.sf === 'object') for (const [k, v] of Object.entries(o.sf)) if (/^-?\d+,-?\d+$/.test(k)) { const n = Math.round(fin(v, 0, 3)); if (n > 0) d.surfs[k] = n; }
-  if (o.lv && typeof o.lv === 'object') for (const [k, v] of Object.entries(o.lv)) if (/^-?\d+,-?\d+$/.test(k)) { const n = Math.round(fin(v, 0, MAX_LEVEL)); if (n > 0) d.levels[k] = n; }
+  if (o.lv && typeof o.lv === 'object') for (const [k, v] of Object.entries(o.lv)) if (/^-?\d+,-?\d+~?$/.test(k)) { const n = Math.round(fin(v, 0, MAX_LEVEL)); if (n > 0) d.levels[k] = n; }
   d.tents = (Array.isArray(o.t) ? o.t : []).slice(0, 60).filter((t) => Array.isArray(t) && Number.isInteger(t[0]) && Number.isInteger(t[1])).map((t) => [t[0], t[1], (t[2] | 0) & 3]);
   d.props = (Array.isArray(o.pr) ? o.pr : []).slice(0, 1500).filter((p) => Array.isArray(p) && PROP_TOOLS[p[0]]).map((p) => [p[0], fin(p[1], -3000, 3000), fin(p[2], -3000, 3000), fin(p[3], -7, 7), fin(p[4], 0.5, 4, 1)]);
   d.hills = (Array.isArray(o.h) ? o.h : []).slice(0, 80).filter((h) => Array.isArray(h)).map((h) => [fin(h[0], -3000, 3000), fin(h[1], -3000, 3000), fin(h[2], 3, 80, 12), fin(h[3], -20, 30, 4)]);
@@ -391,7 +407,9 @@ export class Editor {
     this.tiles = tiles;
     const fin = d.closed && d.finish ? tiles.find((t) => t.i === d.finish[0] && t.j === d.finish[1] && t.type === 'S') : null;
     // Höhen: bei geschlossener, gültiger Runde mit Steigungen, sonst jede Kachel flach auf ihrer Stufe
-    const lv = tiles.map((t) => (d.levels[`${t.i},${t.j}`] | 0));
+    const vkeys = visitKeys(d.path);
+    this.vkeys = vkeys;
+    const lv = tiles.map((t, k) => (d.levels[vkeys[k]] | 0));
     let model = null;
     this.liftErr = null;
     if (d.closed && tiles.length >= 4 && lv.some((v) => v > 0)) {
@@ -810,6 +828,12 @@ export class Editor {
 
   // ------------------------------------------------------------ Werkzeuge
   indexOf(c) { return this.data.path.findIndex((p) => same(p, c)); }
+  /** Höhen-Schlüssel der angeklickten Überfahrt (bei Kreuzungen die obere, wenn sie getroffen wurde) */
+  levelKey(c) {
+    const k = ckey(c);
+    if (this.data.path.filter((p) => same(p, c)).length < 2) return k;
+    return this.pickVisit === 1 ? k + '~' : k;
+  }
   tileAt(c) { return (this.tiles || []).find((t) => t.i === c[0] && t.j === c[1]) || null; }
   tentAt(c) { return this.data.tents.findIndex((t) => t[0] === c[0] && t[1] === c[1]); }
 
@@ -824,9 +848,9 @@ export class Editor {
       case 'finish': { const tl = this.tileAt(c); return d.closed && tl && tl.type === 'S'; }
       case 'ramp': case 'bump': case 'pad': { const tl = this.tileAt(c); return !!tl && tl.type === 'S' && !(d.finish && same(c, d.finish)); }
       case 'piece_erase': return !!d.pieces[ckey(c)];
-      case 'raise': return k >= 0 && (d.levels[ckey(c)] | 0) < MAX_LEVEL;
+      case 'raise': return k >= 0 && (d.levels[this.levelKey(c)] | 0) < MAX_LEVEL;
       case 'surf0': case 'surf1': case 'surf2': case 'surf3': return k >= 0;
-      case 'lower': return k >= 0 && (d.levels[ckey(c)] | 0) > 0;
+      case 'lower': return k >= 0 && (d.levels[this.levelKey(c)] | 0) > 0;
       case 'tents': return k < 0;
       default: return true;
     }
@@ -951,7 +975,7 @@ export class Editor {
 
   applyLevel(cell) {
     const g = this.gesture, d = this.data;
-    const key = ckey(cell);
+    const key = this.levelKey(cell);
     if (!g || g.done.has(key) || this.indexOf(cell) < 0) return;
     g.done.add(key);
     const cur = d.levels[key] | 0;
@@ -1139,7 +1163,8 @@ export class Editor {
       const n = d.path.length;
       if (n >= 2 && same(c, d.path[n - 2])) {
         const r = d.path.pop();
-        delete d.pieces[ckey(r)];
+        if (this.indexOf(r) >= 0) { delete d.levels[ckey(r) + '~']; g.crossDir = null; }   // Kreuzung zurückgenommen
+        else delete d.pieces[ckey(r)];
         g.last = c; g.changed = true;
         return true;
       }
@@ -1154,7 +1179,34 @@ export class Editor {
         this.toast('Runde geschlossen! Mit „Testen“ kannst du sie fahren.');
         return false;
       }
-      if (this.indexOf(c) >= 0) return false;
+      // nach einer Kreuzung geht es geradeaus weiter (die Kachel danach liegt auf Brückenhöhe)
+      if (g.crossDir != null) {
+        if (dirOf(d.path[n - 1], c) !== g.crossDir) { if (!g.warned) { this.toast('Nach einer Kreuzung geht es erst geradeaus weiter.'); g.warned = true; } return false; }
+        if (this.indexOf(c) >= 0 || this.tentAt(c) >= 0) return false;
+        d.path.push(c);
+        if (g.crossLv) d.levels[visitKeys(d.path)[d.path.length - 1]] = g.crossLv;
+        g.crossDir = null; g.last = c; g.changed = true;
+        return true;
+      }
+      const kk = this.indexOf(c);
+      if (kk >= 0) {
+        // Kreuzung: quer über eine gerade Kachel der Strecke -> Brücke
+        const dir = dirOf(d.path[n - 1], c);
+        const cnt = d.path.filter((p) => same(p, c)).length;
+        const straight = kk > 0 && kk < n - 1 && dirOf(d.path[kk - 1], c) === dirOf(c, d.path[kk + 1]);
+        if (cnt !== 1 || !straight || dirOf(d.path[kk - 1], c) % 2 === dir % 2) {
+          if (!g.warned) { this.toast('Kreuzen geht nur quer über eine gerade Kachel.'); g.warned = true; }
+          return false;
+        }
+        d.path.push(c);
+        const lo = d.levels[ckey(c)] | 0;
+        const hi = Math.min(MAX_LEVEL, lo + 1);
+        if (hi > lo) d.levels[ckey(c) + '~'] = hi; else { d.levels[ckey(c)] = 0; d.levels[ckey(c) + '~'] = 1; }
+        g.crossDir = dir; g.crossLv = d.levels[ckey(c) + '~'];
+        g.last = c; g.changed = true;
+        this.toast('Brücke gebaut! Die Geraden davor und danach steigen an – dort keine Kurve direkt an die Brücke setzen.');
+        return true;
+      }
       if (this.tentAt(c) >= 0) { this.toast('Dort steht ein Zeltplatz.'); return false; }
       if (d.path.length >= 300) return false;
       d.path.push(c);
@@ -1263,9 +1315,12 @@ export class Editor {
       this.plane.constant = -(BASE_Y + lv * LEVEL_H);
       if (!this.ray.ray.intersectPlane(this.plane, p)) continue;
       const cell = [Math.round(p.x / TILE), Math.round(p.z / TILE)];
-      if ((this.data.levels[ckey(cell)] | 0) === lv && this.indexOf(cell) >= 0) { this.plane.constant = -BASE_Y; return { x: p.x, z: p.z, cell }; }
+      if (this.indexOf(cell) < 0) continue;
+      if ((this.data.levels[ckey(cell) + '~'] | 0) === lv) { this.plane.constant = -BASE_Y; this.pickVisit = 1; return { x: p.x, z: p.z, cell }; }
+      if ((this.data.levels[ckey(cell)] | 0) === lv) { this.plane.constant = -BASE_Y; this.pickVisit = 0; return { x: p.x, z: p.z, cell }; }
     }
     this.plane.constant = -BASE_Y;
+    this.pickVisit = 0;
     if (!this.ray.ray.intersectPlane(this.plane, p)) return null;
     return { x: p.x, z: p.z, cell: [Math.round(p.x / TILE), Math.round(p.z / TILE)] };
   }

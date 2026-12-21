@@ -447,11 +447,11 @@ function mapleTexture() {
 
 export class LeafCarpet {
   /** items: [{x, z, y, c: THREE.Color}] */
-  constructor(scene, items, { ground, wet = false } = {}) {
+  constructor(scene, items, { ground, wet = false, tex = null, size = 0.52 } = {}) {
     const n = items.length;
     this.n = n;
     this.ground = ground;
-    const geo = new THREE.PlaneGeometry(0.52, 0.52, 2, 2);
+    const geo = new THREE.PlaneGeometry(size, size, 2, 2);
     geo.rotateX(-Math.PI / 2);
     // leicht gewölbt, damit das Licht auf den Blättern spielt
     const pa = geo.attributes.position;
@@ -461,7 +461,7 @@ export class LeafCarpet {
     }
     geo.computeVertexNormals();
     const mat = new THREE.MeshStandardMaterial({
-      map: mapleTexture(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: wet ? 0.32 : 0.78, metalness: 0,
+      map: tex || mapleTexture(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: wet ? 0.32 : 0.78, metalness: 0,
       envMapIntensity: wet ? 1.1 : 0.5,
     });
     this.mesh = new THREE.InstancedMesh(geo, mat, n);

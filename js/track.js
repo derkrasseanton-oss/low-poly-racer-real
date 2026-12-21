@@ -10,13 +10,14 @@ import { sanitizeLand } from './land.js';
 //  Gerade, 90°-Kurve, Start/Ziel – auf einem Raster zu einem Rundkurs gelegt
 // ------------------------------------------------------------
 
+const WALL = CONFIG.WALL;
 const HW = CONFIG.HW, TILE = CONFIG.TILE, TS = CONFIG.TS, BASE_Y = CONFIG.BASE_Y;
 export const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // 0:+x 1:+z 2:-x 3:-z
 export const LEVEL_H = 2.0;   // Höhe einer Stufe
 /** Beläge: 0 Asphalt, 1 Schlamm, 2 Sand, 3 Wasserdurchfahrt */
 export const SURF = { ASPHALT: 0, MUD: 1, SAND: 2, WATER: 3 };
 export const WATER_Y = 0.34; // Wassertiefe über der Fahrbahn
-export const MAX_LEVEL = 3;
+export const MAX_LEVEL = 4;
 const smooth01 = (f) => (f <= 0 ? 0 : f >= 1 ? 1 : f * f * (3 - 2 * f));
 
 /**
@@ -40,6 +41,32 @@ export function solveLift(tiles, levels) {
   }
   for (const k of [n - 1, 0]) if (edges[k] !== edges[(k + 1) % n]) return { edges, err: 'Start/Ziel und die Kachel davor müssen flach sein.', errK: k };
   return { edges, err: null };
+}
+
+/**
+ * Kreuzungen: dieselbe Rasterzelle wird zweimal befahren (unten und oben auf einer Brücke).
+ * Erlaubt nur für zwei gerade Kacheln quer zueinander, beide flach, mindestens eine Stufe Höhenunterschied.
+ * Rückgabe: { list: [{ key, lo, hi }], err, errK }
+ */
+export function checkCrossings(tiles, edges) {
+  const n = tiles.length;
+  const byKey = new Map();
+  tiles.forEach((t, k) => { const kk = ckey(t.i, t.j); (byKey.get(kk) || byKey.set(kk, []).get(kk)).push(k); });
+  const list = [];
+  for (const [kk, ks] of byKey) {
+    if (ks.length === 1) continue;
+    if (ks.length > 2) return { list, err: 'Eine Kachel darf höchstens zweimal befahren werden (unten und oben).', errK: ks[2] };
+    const [a, b] = ks, A = tiles[a], B = tiles[b];
+    if (A.type !== 'S' || B.type !== 'S') return { list, err: 'Kreuzungen gehen nur auf geraden Kacheln.', errK: b };
+    if (A.dout % 2 === B.dout % 2) return { list, err: 'Die Strecke darf sich nur quer kreuzen, nicht längs überlappen.', errK: b };
+    if (!edges) return { list, err: 'Für eine Kreuzung muss eine der beiden Fahrbahnen höher liegen (Brücke).', errK: b };
+    const ya = edges[a], yb = edges[b];
+    if (ya !== edges[(a + 1) % n] || yb !== edges[(b + 1) % n]) return { list, err: 'Brücke und Unterführung müssen flach sein (nicht auf einer Steigung).', errK: b };
+    if (Math.abs(ya - yb) < 1) return { list, err: 'An einer Kreuzung muss eine Fahrbahn mindestens eine Stufe höher liegen.', errK: b };
+    if (a === 0 || b === 0 || a === n - 1 || b === n - 1) return { list, err: 'Start/Ziel kann keine Kreuzung sein.', errK: b };
+    list.push(ya < yb ? { key: kk, lo: a, hi: b } : { key: kk, lo: b, hi: a });
+  }
+  return { list, err: null };
 }
 
 /** Höhe der Fahrbahn auf Kachel k beim Anteil f (0 = Eingang, 1 = Ausgang) */
@@ -308,10 +335,11 @@ export function sanitizeLayout(L) {
   if (n < 6 || n > 400) return null;
   const cells = [];
   const seen = new Set();
+  let twice = 0;
   for (const c of L.cells) {
     if (!Array.isArray(c) || !Number.isInteger(c[0]) || !Number.isInteger(c[1]) || Math.abs(c[0]) > 300 || Math.abs(c[1]) > 300) return null;
     const k = ckey(c[0], c[1]);
-    if (seen.has(k)) return null;
+    if (seen.has(k)) twice++;
     seen.add(k);
     cells.push([c[0], c[1]]);
   }
@@ -346,8 +374,24 @@ export function sanitizeLayout(L) {
     const lv = L.lift.map((v) => Math.max(0, Math.min(MAX_LEVEL, Math.round(Number(v) || 0))));
     if (lv.some((v) => v > 0) && !solveLift(tiles, lv).err) out.lift = lv;
   }
+  if (twice) {
+    // Kreuzungen (Brücken) prüfen; keine Schanzen, Bodenwellen, Boost-Felder oder Furten darauf
+    const cr = checkCrossings(tiles, out.lift ? solveLift(tiles, out.lift).edges : null);
+    if (cr.err) return null;
+    const busy = new Set(cr.list.flatMap((c) => [c.lo, c.hi]));
+    out.bumps = out.bumps.filter((b) => !busy.has(b[0]));
+    out.ramps = out.ramps.filter((b) => !busy.has(b[0]));
+    if (out.surf) out.surf = out.surf.map((v, k) => (busy.has(k) && v === SURF.WATER ? SURF.SAND : v));
+  }
+  if (L.cliffs) out.cliffs = 1;
+  if (L.coastA != null && Number.isFinite(Number(L.coastA))) out.coastA = num(L.coastA, -7, 7);
+  if (L.rail && Array.isArray(L.rail.pts) && L.rail.pts.length >= 2) {
+    const pts = L.rail.pts.slice(0, 24).filter((p) => Array.isArray(p)).map((p) => [num(p[0], -3000, 3000), num(p[1], -3000, 3000)]);
+    if (pts.length >= 2) out.rail = { pts, y: num(L.rail.y, -10, 40, 6) };
+  }
   if (typeof L.mapId === 'string' && /^[a-z0-9-]{1,24}$/.test(L.mapId)) out.mapId = L.mapId;
   if (Array.isArray(L.pads)) out.pads = arr(L.pads, 40).filter((b) => Array.isArray(b) && idx(b[0]) && tiles[b[0]].type === 'S').map((b) => [b[0], num(b[1], -2.6, 2.6)]);
+  if (twice && out.pads) { const cr = checkCrossings(tiles, out.lift ? solveLift(tiles, out.lift).edges : null); const busy = new Set(cr.list.flatMap((c) => [c.lo, c.hi])); out.pads = out.pads.filter((b) => !busy.has(b[0])); }
   return out;
 }
 
@@ -393,9 +437,11 @@ export function generateLayout(seed) {
 export function buildSamples(layout, edges = null) {
   const tiles = analyzeCells(layout.cells);
   const P = [];
+  const tileStart = [];
   tiles.forEach((t, k) => {
     const pts = cellPath(t, 0.1);
-    pts.forEach((p, q) => { p[2] = edges ? liftAt(edges, k, q / pts.length) : BASE_Y; P.push(p); });
+    tileStart.push(P.length);
+    pts.forEach((p, q) => { p[2] = edges ? liftAt(edges, k, q / pts.length) : BASE_Y; p[3] = k; P.push(p); });
   });
   const m = P.length;
   const cum = new Float64Array(m + 1);
@@ -407,6 +453,12 @@ export function buildSamples(layout, edges = null) {
   const n = Math.max(16, Math.round(L / CONFIG.SPACING));
   const sp = L / n;
   const px = new Float32Array(n), pz = new Float32Array(n), py = new Float32Array(n);
+  const tileOf = new Int16Array(n);
+  // Mitte jeder Kachel als Streckenposition s (s = 0 in der Mitte der Start/Ziel-Kachel)
+  const tileMidS = tiles.map((t, k) => {
+    const a = cum[tileStart[k]], b = k + 1 < tiles.length ? cum[tileStart[k + 1]] : L;
+    return (((a + b) / 2 - TILE / 2) % L + L) % L;
+  });
   const tx = new Float32Array(n), tz = new Float32Array(n), nx = new Float32Array(n), nz = new Float32Array(n);
   const s = new Float32Array(n), head = new Float32Array(n), curv = new Float32Array(n);
   for (let k = 0; k < n; k++) {
@@ -419,6 +471,7 @@ export function buildSamples(layout, edges = null) {
     px[k] = a[0] + (b[0] - a[0]) * f;
     pz[k] = a[1] + (b[1] - a[1]) * f;
     py[k] = a[2] + ((lo + 1 === m ? P[0][2] : b[2]) - a[2]) * f;
+    tileOf[k] = a[3];
     s[k] = k * sp;
   }
   for (let i = 0; i < n; i++) {
@@ -430,7 +483,7 @@ export function buildSamples(layout, edges = null) {
     head[i] = Math.atan2(tx[i], tz[i]);
   }
   for (let i = 0; i < n; i++) curv[i] = angleDiff(head[(i - 2 + n) % n], head[(i + 2) % n]) / (4 * sp);
-  return { n, px, pz, py, tx, tz, nx, nz, s, head, curv, length: L };
+  return { n, px, pz, py, tx, tz, nx, nz, s, head, curv, length: L, tileOf, tileMidS };
 }
 
 // ------------------------------------------------------------
@@ -444,7 +497,16 @@ export class Track {
     this.edges = lift && !lift.err ? lift.edges : new Array(this.tiles.length).fill(0);
     this.hasLift = this.edges.some((e) => e > 0);
     Object.assign(this, buildSamples(layout, this.edges));
-    this.cellIndex = new Map(this.tiles.map((t, k) => [ckey(t.i, t.j), k]));
+    // Kreuzungen (Brücken): Zelle -> untere/obere Kachel; cellIndex zeigt auf die untere
+    this.crossings = new Map();
+    this.bridgeK = new Set();
+    this.underK = new Set();
+    if (this.tiles.length !== new Set(layout.cells.map((c) => ckey(c[0], c[1]))).size) {
+      const cr = checkCrossings(this.tiles, this.edges);
+      for (const c of cr.list) { this.crossings.set(c.key, c); this.bridgeK.add(c.hi); this.underK.add(c.lo); }
+    }
+    this.cellIndex = new Map();
+    this.tiles.forEach((t, k) => { const kk = ckey(t.i, t.j); if (!this.cellIndex.has(kk) || this.underK.has(k)) this.cellIndex.set(kk, k); });
     // Beläge (Wasser nur auf flachen Kacheln am Boden)
     const sf = Array.isArray(layout.surf) && layout.surf.length === this.tiles.length ? layout.surf : null;
     this.surf = this.tiles.map((t, k) => {
@@ -473,8 +535,7 @@ export class Track {
     this.ramps = (layout.ramps || []).filter(([k]) => this.tiles[k] && this.tiles[k].type === 'S').map(([k]) => {
       const t = this.tiles[k];
       const [fx, fz] = DIRS[t.dout];
-      this.project(t.cx, t.cz, -1, tmp);
-      return { k, cx: t.cx, cz: t.cz, y: this.tileY(k, 0.5), fx, fz, a0: -2.1 * TS / 0.9, a1: 1.6 * TS / 0.9, h: 0.85, hw: HW - 0.15, s: tmp.s };
+      return { k, cx: t.cx, cz: t.cz, y: this.tileY(k, 0.5), fx, fz, a0: -2.1 * TS / 0.9, a1: 1.6 * TS / 0.9, h: 0.85, hw: HW - 0.15, s: this.tileMidS[k] };
     }).filter((r) => !this.isSlope(r.k) && this.surf[r.k] !== SURF.WATER);
     this.props = (layout.props || []).filter((p) => Array.isArray(p) && p.length >= 3);
     this.hills = (layout.hills || []).filter((p) => Array.isArray(p) && p.length >= 4);
@@ -482,14 +543,25 @@ export class Track {
       const t = this.tiles[k];
       const [fx, fz] = DIRS[t.dout];
       const x = t.cx + fz * lat, z = t.cz - fx * lat;
-      this.project(x, z, -1, tmp);
-      return { k, x, z, y: this.tileY(k, 0.5), lat, s: tmp.s, r: 1.69 * TS, h: 0.587 * TS };
+      return { k, x, z, y: this.tileY(k, 0.5), lat, s: this.tileMidS[k], r: 1.69 * TS, h: 0.587 * TS };
     }).filter((b) => !this.isSlope(b.k) && this.surf[b.k] !== SURF.WATER);
   }
 
+  /** Kachel unter (x,z); an Kreuzungen die zum Streckenpunkt i passende (oder die zur Höhe y nächste) */
+  tileAt(x, z, i = -1, y = null) {
+    const kk = ckey(Math.round(x / TILE), Math.round(z / TILE));
+    const k = this.cellIndex.get(kk);
+    if (k == null || !this.crossings.size) return k;
+    const c = this.crossings.get(kk);
+    if (!c) return k;
+    if (i >= 0) { const t = this.tileOf[i]; if (t === c.lo || t === c.hi) return t; }
+    if (y != null) return Math.abs(y - this.tileY(c.hi, 0)) < Math.abs(y - this.tileY(c.lo, 0)) ? c.hi : c.lo;
+    return c.lo;
+  }
+
   /** Belag unter (x,z) */
-  surfAt(x, z) {
-    const k = this.cellIndex.get(ckey(Math.round(x / TILE), Math.round(z / TILE)));
+  surfAt(x, z, i = -1) {
+    const k = this.tileAt(x, z, i);
     return k == null ? 0 : this.surf[k];
   }
 
@@ -506,8 +578,8 @@ export class Track {
     return liftAt(this.edges, k, f);
   }
   /** Bodenhöhe: auf einer Streckenkachel deren Höhe, sonst fallback */
-  groundAt(x, z, fallback = BASE_Y) {
-    const k = this.cellIndex.get(ckey(Math.round(x / TILE), Math.round(z / TILE)));
+  groundAt(x, z, fallback = BASE_Y, y = null) {
+    const k = this.tileAt(x, z, -1, y);
     return k == null ? fallback : this.tileYAt(k, x, z);
   }
 
@@ -572,21 +644,30 @@ export class Track {
     this.racing = smoothArr(off, 3);
   }
 
-  /** Projiziert (x,z) auf die Strecke. hint = letzter bekannter Index (lokale Suche). */
-  project(x, z, hint, out) {
-    const n = this.n, px = this.px, pz = this.pz;
+  /**
+   * Projiziert (x,z) auf die Strecke. hint = letzter bekannter Index (lokale Suche).
+   * y = Höhe des Objekts: entscheidet bei der globalen Suche, ob Brücke oder Unterführung gemeint ist.
+   */
+  project(x, z, hint, out, y = null) {
+    const n = this.n, px = this.px, pz = this.pz, py = this.py;
     let best = 0, bd = Infinity;
-    if (hint == null || hint < 0) {
-      for (let i = 0; i < n; i++) {
-        const dx = x - px[i], dz = z - pz[i];
-        const d = dx * dx + dz * dz;
-        if (d < bd) { bd = d; best = i; }
-      }
-    } else {
+    if (hint != null && hint >= 0) {
       for (let k = -18; k <= 18; k++) {
         const i = (hint + k + n) % n;
         const dx = x - px[i], dz = z - pz[i];
         const d = dx * dx + dz * dz;
+        if (d < bd) { bd = d; best = i; }
+      }
+      // weit weg vom letzten Punkt (z. B. zurückgesetzt): global suchen
+      if (bd > 64) hint = -1;
+    }
+    if (hint == null || hint < 0) {
+      bd = Infinity;
+      const wy = y != null && this.crossings.size ? 6 : 0;
+      for (let i = 0; i < n; i++) {
+        const dx = x - px[i], dz = z - pz[i];
+        let d = dx * dx + dz * dz;
+        if (wy) { const dy = py[i] - y; d += dy * dy * wy; }
         if (d < bd) { bd = d; best = i; }
       }
     }
@@ -654,8 +735,12 @@ export class Track {
     const h = Math.ceil((b.maxZ - b.minZ + 2 * margin) / cell) + 1;
     const dist = new Float32Array(w * h).fill(radius);
     const idx = new Int32Array(w * h).fill(-1);
+    // niedrigste Fahrbahn im Bandbereich (Kreuzungen: Unterführung bleibt frei)
+    const band = HW + WALL + 1.2, b2 = band * band;
+    const lowY = new Float32Array(w * h).fill(1e9);
     const rc = Math.ceil(radius / cell), r2 = radius * radius;
     for (let i = 0; i < this.n; i++) {
+      const py = this.py[i];
       const cx = Math.round((this.px[i] - x0) / cell), cz = Math.round((this.pz[i] - z0) / cell);
       const gz0 = Math.max(0, cz - rc), gz1 = Math.min(h - 1, cz + rc);
       const gx0 = Math.max(0, cx - rc), gx1 = Math.min(w - 1, cx + rc);
@@ -670,10 +755,11 @@ export class Track {
           const k = row + gx;
           const cur = dist[k];
           if (d2 < cur * cur) { dist[k] = Math.sqrt(d2); idx[k] = i; }
+          if (d2 < b2 && py < lowY[k]) lowY[k] = py;
         }
       }
     }
-    this.field = { x0, z0, w, h, cell, dist, idx, radius };
+    this.field = { x0, z0, w, h, cell, dist, idx, radius, lowY, band };
   }
 
   /** Abstand zur Streckenmitte (interpoliert) + nächster Index */
@@ -687,6 +773,8 @@ export class Track {
     out.d = (d00 + (d10 - d00) * ax) * (1 - az) + (d01 + (d11 - d01) * ax) * az;
     out.i = f.idx[Math.round(fz) * f.w + Math.round(fx)];
     if (out.i < 0) out.i = f.idx[k];
+    const ly = f.lowY[Math.round(fz) * f.w + Math.round(fx)];
+    out.lowY = ly < 1e8 ? ly : (out.i >= 0 ? this.py[out.i] : BASE_Y);
     return out;
   }
 
@@ -813,17 +901,42 @@ function fordWater(track, mat) {
   return m;
 }
 
-/** Betonwände unter erhöhten Kacheln (bis in den Boden bzw. bis zur Nachbarkachel) */
+/** Betonwände unter erhöhten Kacheln (bis in den Boden bzw. bis zur Nachbarkachel), Brücken über Kreuzungen */
 export function supportWalls(track, mat) {
   const pos = [], nor = [], uv = [], idx = [];
   const h = TILE / 2, SEG = 6;
+  const bridges = track.bridgeK || new Set();
+  const lowAt = (i, j) => { const c = track.crossings && track.crossings.get(ckey(i, j)); return c ? c : null; };
+  const quad = (x0, z0, x1, z1, b0, b1, t0, t1, dx, dz, ax, az) => {
+    const b = pos.length / 3;
+    pos.push(x0, b0, z0, x1, b1, z1, x0, t0, z0, x1, t1, z1);
+    for (let r = 0; r < 4; r++) nor.push(dx, 0, dz);
+    const ua = (x0 * ax + z0 * az) / 4, ub = (x1 * ax + z1 * az) / 4;
+    uv.push(ua, b0 / 4, ub, b1 / 4, ua, t0 / 4, ub, t1 / 4);
+    idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+  };
   track.tiles.forEach((t, k) => {
     if (Math.max(track.tileY(k, 0), track.tileY(k, 1)) <= BASE_Y + 0.01) return;
+    const bridge = bridges.has(k);
     for (let d = 0; d < 4; d++) {
-      if (d === t.dout || d === (t.din + 2) % 4) continue;
+      const pass = d === t.dout || d === (t.din + 2) % 4;
       const [dx, dz] = DIRS[d];
-      const nk = track.cellIndex.get(ckey(t.i + dx, t.j + dz));
       const ex = t.cx + dx * h, ez = t.cz + dz * h, ax = -dz, az = dx;
+      if (pass) {
+        // Widerlager: Stirnwand zur Brücke hin, damit man von der Unterführung nicht unter die Fahrbahn sieht
+        const c = lowAt(t.i + dx, t.j + dz);
+        if (!c || bridge || !bridges.has(c.hi) || Math.abs(track.tileY(c.hi, 0) - track.tileYAt(k, ex, ez)) > 0.05) continue;
+        const lo = BASE_Y - 0.6;
+        for (let q = 0; q < SEG; q++) {
+          const u0 = -h + (2 * h * q) / SEG, u1 = -h + (2 * h * (q + 1)) / SEG;
+          const x0 = ex + ax * u0, z0 = ez + az * u0, x1 = ex + ax * u1, z1 = ez + az * u1;
+          const t0 = track.tileYAt(k, x0 - dx * 0.05, z0 - dz * 0.05) - 0.01, t1 = track.tileYAt(k, x1 - dx * 0.05, z1 - dz * 0.05) - 0.01;
+          quad(x0, z0, x1, z1, lo, lo, t0, t1, dx, dz, ax, az);
+        }
+        continue;
+      }
+      if (bridge) continue;   // unter der Brücke bleibt die Unterführung frei
+      const nk = track.cellIndex.get(ckey(t.i + dx, t.j + dz));
       for (let q = 0; q < SEG; q++) {
         const u0 = -h + (2 * h * q) / SEG, u1 = -h + (2 * h * (q + 1)) / SEG;
         const x0 = ex + ax * u0, z0 = ez + az * u0, x1 = ex + ax * u1, z1 = ez + az * u1;
@@ -831,15 +944,30 @@ export function supportWalls(track, mat) {
         const b0 = nk != null ? track.tileYAt(nk, x0 + dx * 0.05, z0 + dz * 0.05) : BASE_Y - 0.6;
         const b1 = nk != null ? track.tileYAt(nk, x1 + dx * 0.05, z1 + dz * 0.05) : BASE_Y - 0.6;
         if (t0 <= b0 + 0.02 && t1 <= b1 + 0.02) continue;
-        const b = pos.length / 3;
-        pos.push(x0, b0, z0, x1, b1, z1, x0, t0, z0, x1, t1, z1);
-        for (let r = 0; r < 4; r++) nor.push(dx, 0, dz);
-        const ua = (x0 * ax + z0 * az) / 4, ub = (x1 * ax + z1 * az) / 4;
-        uv.push(ua, b0 / 4, ub, b1 / 4, ua, t0 / 4, ub, t1 / 4);
-        idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+        quad(x0, z0, x1, z1, b0, b1, t0, t1, dx, dz, ax, az);
       }
     }
   });
+  // Brückenträger: Betonplatte unter der oberen Fahrbahn und seitliche Träger mit Kante
+  for (const k of bridges) {
+    const t = track.tiles[k];
+    const y = track.tileY(k, 0);
+    const [fx, fz] = DIRS[t.dout];
+    const sx = fz, sz = -fx;            // quer zur Brücke
+    const L2 = h, W2 = h, y0 = y - 0.05, y1 = y - 0.75;
+    const P = (a, l, yy) => [t.cx + fx * a + sx * l, yy, t.cz + fz * a + sz * l];
+    const face = (A, B, C, D, n) => {
+      const b = pos.length / 3;
+      pos.push(...A, ...B, ...C, ...D);
+      for (let r = 0; r < 4; r++) nor.push(...n);
+      uv.push(0, 0, 2, 0, 0, 0.4, 2, 0.4);
+      idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+    };
+    // Unterseite
+    face(P(-L2, -W2, y1), P(L2, -W2, y1), P(-L2, W2, y1), P(L2, W2, y1), [0, -1, 0]);
+    // Seiten (Träger) bis knapp unter die Fahrbahnkante
+    for (const sg of [-1, 1]) face(P(-L2, sg * W2, y1), P(L2, sg * W2, y1), P(-L2, sg * W2, y0), P(L2, sg * W2, y0), [sx * sg, 0, sz * sg]);
+  }
   if (!pos.length) return null;
   const g = new THREE.BufferGeometry();
   const P = new Float32Array(pos), N = new Float32Array(nor);
@@ -908,8 +1036,7 @@ export function buildTrackMeshes(track, opts = {}) {
     for (let k = 2; k < n; k++) {
       const t = track.tiles[k], a = track.tiles[k - 1], b = track.tiles[k - 2];
       if (t.type !== 'C' || a.type !== 'S' || b.type !== 'S' || busy.has(k - 1) || track.isSlope(k - 1) || track.surf[k - 1] !== SURF.ASPHALT) continue;
-      track.project(a.cx, a.cz, -1, tmp);
-      const p = track.pointAt(tmp.s);
+      const p = track.pointAt(track.tileMidS[k - 1]);
       quads.push([p.x, p.y + 0.022, p.z, p.nx, p.nz, p.tx, p.tz, 1.15, 1.9]);
     }
     if (quads.length) { const m = quadMesh(quads, opts.arrowMat, true); m.renderOrder = 1; group.add(m); }
@@ -925,8 +1052,7 @@ export function buildTrackMeshes(track, opts = {}) {
       for (const [k, lat] of track.layout.pads) {
         const t = track.tiles[k];
         if (!t || t.type !== 'S' || track.isSlope(k) || track.surf[k] === SURF.WATER) continue;
-        track.project(t.cx, t.cz, -1, tmp);
-        pads.push({ s: tmp.s, lat: clamp(Number(lat) || 0, -HW + 1.4, HW - 1.4), half: 2.2, halfW: 1.25 });
+        pads.push({ s: track.tileMidS[k], lat: clamp(Number(lat) || 0, -HW + 1.4, HW - 1.4), half: 2.2, halfW: 1.25 });
       }
     } else {
       const rng = new RNG(((track.layout.seed || 1) * 97 + 5) >>> 0);
@@ -934,6 +1060,7 @@ export function buildTrackMeshes(track, opts = {}) {
       for (let k = 2; k < n - 3; k++) {
         const t = track.tiles[k];
         if (t.type !== 'S' || track.tiles[k + 1].type !== 'S' || track.isSlope(k) || track.isSlope(k + 1) || track.surf[k] !== SURF.ASPHALT || track.surf[k + 1] !== SURF.ASPHALT) continue;
+        if (track.bridgeK.has(k) || track.underK.has(k)) continue;
         if ((track.layout.bumps || []).some(([b]) => b === k || b === k + 1)) continue;
         if (rampK.has(k) || rampK.has(k + 1) || rampK.has(k - 1)) continue;
         cand.push(k);
@@ -941,9 +1068,7 @@ export function buildTrackMeshes(track, opts = {}) {
       const want = Math.min(cand.length, n > 26 ? 2 : 1);
       for (let q = 0; q < want; q++) {
         const k = cand.splice(rng.int(0, cand.length - 1), 1)[0];
-        const t = track.tiles[k];
-        track.project(t.cx, t.cz, -1, tmp);
-        const s = tmp.s;
+        const s = track.tileMidS[k];
         if (pads.some((p) => Math.abs(p.s - s) < TILE * 2)) continue;
         pads.push({ s, lat: Math.round(rng.range(-HW + 1.9, HW - 1.9) * 10) / 10, half: 2.2, halfW: 1.25 });
       }
@@ -1061,6 +1186,10 @@ export function liftModel(tiles, edges) {
   m.tiles = tiles;
   m.edges = edges;
   m.hasLift = edges.some((e) => e > 0);
-  m.cellIndex = new Map(tiles.map((t, k) => [ckey(t.i, t.j), k]));
+  m.crossings = new Map(); m.bridgeK = new Set(); m.underK = new Set();
+  const cr = checkCrossings(tiles, edges);
+  for (const c of cr.list) { m.crossings.set(c.key, c); m.bridgeK.add(c.hi); m.underK.add(c.lo); }
+  m.cellIndex = new Map();
+  tiles.forEach((t, k) => { const kk = ckey(t.i, t.j); if (!m.cellIndex.has(kk) || m.underK.has(k)) m.cellIndex.set(kk, k); });
   return m;
 }

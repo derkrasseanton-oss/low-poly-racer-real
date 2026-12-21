@@ -211,6 +211,26 @@ export class Car {
     }
   }
 
+  /** Licht am Tag: kleine Scheinwerfer- und Rücklichtpunkte (Bremslicht leuchtet auf) */
+  addDayLights() {
+    const d = this.dim;
+    const hy = d.hgt * 0.42, hx = this.stats.bike ? 0 : d.wid * 0.32;
+    const lamps = new THREE.Group();
+    this.tailSprites = [];
+    for (const sx of this.stats.bike ? [0] : [-1, 1]) {
+      const f = new THREE.Sprite(mats().lamp);
+      f.scale.setScalar(0.42);
+      f.position.set(sx * hx, hy, d.front + 0.05);
+      const t = new THREE.Sprite(mats().tail);
+      t.scale.setScalar(0.34);
+      t.position.set(sx * hx * 1.05, hy + 0.05, d.rear - 0.05);
+      lamps.add(f, t);
+      this.tailSprites.push(t);
+    }
+    this.root.add(lamps);
+    this.lampSprites = lamps;
+  }
+
   placeAt(x, z, y, h) {
     this.x = x; this.z = z; this.y = y; this.h = h;
     this.vx = this.vz = this.w = this.vF = this.vR = 0;
@@ -347,7 +367,7 @@ export class Car {
     const sinH = Math.sin(this.h), cosH = Math.cos(this.h);
     for (const off of [this.colOff, -this.colOff]) {
       const rX = sinH * off, rZ = cosH * off;
-      track.project(this.x + rX, this.z + rZ, this.trackIdx, PRJ2);
+      track.project(this.x + rX, this.z + rZ, this.trackIdx, PRJ2, this.y);
       const pen = Math.abs(PRJ2.lat) - lim;
       if (pen > 0) {
         const sg = Math.sign(PRJ2.lat);
@@ -410,18 +430,18 @@ export class Car {
 
   /** Nur Höhe/Steigung der Fahrbahn übernehmen (für Autos anderer Spieler) */
   followGround(track) {
-    track.project(this.x, this.z, this.trackIdx, PRJ);
+    track.project(this.x, this.z, this.trackIdx, PRJ, this.y);
     this.trackIdx = PRJ.i;
     this.y = PRJ.y; this.slope = PRJ.slope; this.tx = PRJ.tx; this.tz = PRJ.tz;
   }
 
   /** Fortschritt, Runden, Boost-Felder, Bodenwellen */
   updateProgress(track, dt, raceTime, laps, onEvent) {
-    track.project(this.x, this.z, this.trackIdx, PRJ);
+    track.project(this.x, this.z, this.trackIdx, PRJ, this.y);
     this.trackIdx = PRJ.i;
     const prevS = this.s;
     this.s = PRJ.s; this.lat = PRJ.lat; this.y = PRJ.y; this.slope = PRJ.slope; this.tx = PRJ.tx; this.tz = PRJ.tz;
-    this.surf = track.surf ? track.surfAt(this.x, this.z) : 0;
+    this.surf = track.surf ? track.surfAt(this.x, this.z, PRJ.i) : 0;
     const water = this.surf === 3 && !this.air;
     if (water && !this.inWater && this.speed > 4) this.events.push({ type: 'water', speed: this.speed });
     this.inWater = water;
@@ -540,6 +560,7 @@ export class Car {
   // ------------------------------------------------------------ Darstellung + Effekte
   updateVisual(dt, world, effects = true) {
     const r = this.root, d = this.dim, M = this.model;
+    if (this.tailSprites) { const sc = this.braking ? 0.62 : 0.34; for (const t of this.tailSprites) t.scale.setScalar(sc); }
     const tr = world && world.track;
     const sinH = Math.sin(this.h), cosH = Math.cos(this.h);
     const fx = sinH, fz = cosH, lx = cosH, lz = -sinH;
@@ -651,9 +672,15 @@ export class Car {
         const px = this.x + fx * (rearZ - 0.1) + lx * wx * sx, pz = this.z + fz * (rearZ - 0.1) + lz * wx * sx;
         const k = 0.94 + Math.random() * 0.08;
         const sl = world.snowLift || 0;
+        const linger = (skidding || spin) && !sl ? 1 : 0;
         world.puffs.spawn(px + (Math.random() - 0.5) * 0.25, y + 0.12 + sl * 0.6 + Math.random() * 0.1, pz + (Math.random() - 0.5) * 0.25,
           this.vx * 0.15 + (Math.random() - 0.5) * 0.6, 0.35 + sl * 2.2 + Math.random() * 0.45, this.vz * 0.15 + (Math.random() - 0.5) * 0.6,
-          0.5 + Math.random() * 0.3, (0.55 + Math.random() * 0.4) * (1 + this.speed / 45), pc[0] * k, pc[1] * k, pc[2] * k, 0.92);
+          (0.5 + Math.random() * 0.3) * (1 + linger * 1.2), (0.55 + Math.random() * 0.4) * (1 + this.speed / 45) * (1 + linger * 0.35), pc[0] * k, pc[1] * k, pc[2] * k, 0.92);
+        // dichter Driftrauch, der lange in der Luft hängt und sich ausbreitet
+        if (linger && world.smoke && Math.random() < 0.16) {
+          world.smoke.spawn(px, y + 0.35, pz, this.vx * 0.06 + (Math.random() - 0.5) * 0.8, 0.25 + Math.random() * 0.35, this.vz * 0.06 + (Math.random() - 0.5) * 0.8,
+            2.6 + Math.random() * 1.6, 0.8, 4.2 + Math.random() * 1.8, pc[0] * 0.97, pc[1] * 0.97, pc[2] * 0.98, 0.24);
+        }
       }
     } else this.puffAcc = 0;
 
@@ -818,6 +845,8 @@ export class Car {
 export function collideCars(a, b) {
   let any = 0;
   if (Math.abs(a.x - b.x) > 3.4 || Math.abs(a.z - b.z) > 3.4) return 0;
+  // Brücke und Unterführung: Autos auf verschiedenen Ebenen stoßen nicht zusammen
+  if (Math.abs((a.y || 0) + (a.alt || 0) - (b.y || 0) - (b.alt || 0)) > 1.6) return 0;
   const sa = Math.sin(a.h), ca = Math.cos(a.h), sb = Math.sin(b.h), cb = Math.cos(b.h);
   const minD = a.colR + b.colR;
   for (const oa of [a.colOff, -a.colOff]) {

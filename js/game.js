@@ -262,6 +262,7 @@ export class Game {
       w.scene.add(car.root);
       car.gripMul = w.grip;
       if (w.lightsOn || w.carLights) car.addNightLights(e.kind === 'local', w);
+      else car.addDayLights();
       car.updateVisual(0, w, false);
       this.cars.push(car);
     }
@@ -1007,9 +1008,9 @@ export class Game {
     for (const c of cars) {
       if (!c.isRemote) continue;
       c.interpolate(rt);
-      tr.project(c.x, c.z, c.trackIdx, PRJ);
+      tr.project(c.x, c.z, c.trackIdx, PRJ, c.y);
       c.trackIdx = PRJ.i; c.y = PRJ.y; c.slope = PRJ.slope; c.tx = PRJ.tx; c.tz = PRJ.tz;
-      c.surf = tr.surf ? tr.surfAt(c.x, c.z) : 0;
+      c.surf = tr.surf ? tr.surfAt(c.x, c.z, PRJ.i) : 0;
       c.air = c.alt > tr.rampAt(c.x, c.z) + 0.1;
       c.raceDist = c.lap * tr.length + c.s;
       if (c.netFinished && !c.finished) { c.finished = true; c.finishTime = this.raceTime; }

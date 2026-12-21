@@ -13,6 +13,7 @@ import { WeatherFX } from './weather.js';
 import { KENNEY } from './kenney.js';
 import { BUILT, itemGeometry, standSeats } from './props.js';
 import { LandField, LAND_BASE, LAND_WATER, PAINTS } from './land.js';
+import { waterfallInfo, buildWaterfall, buildMudpit, buildRailway, petalItems, buildPetalCarpetFlat, buildKerbs, buildMarkings, petalTexture } from './scenery.js';
 
 const HW = CONFIG.HW, WALL = CONFIG.WALL, TILE = CONFIG.TILE, BASE_Y = CONFIG.BASE_Y;
 const TS = CONFIG.TS;
@@ -87,6 +88,9 @@ export class World {
     this.time = 0;
     this.seed = (layout.seed || 1) >>> 0;
     this.lampLights = [];
+    this.sceneryUpdaters = [];
+    this.waterfalls = [];
+    this.pinkTrees = [];
   }
 
   async build(progress = () => {}) {
@@ -106,6 +110,7 @@ export class World {
     // selbst gebaute Landschaft aus dem Editor
     this.land = new LandField(this.layout.land);
     this.manual = this.land.manual;
+    this.cliffs = !!this.layout.cliffs;
     this.waterLevel = this.manual ? Math.min(LAND_WATER, minY - 1.8) : Math.min(this.biome.water, minY - 2.2);
     progress(0.06); await nextFrame();
     this.setupCoast();
@@ -126,7 +131,7 @@ export class World {
     this.buildProps();
     progress(0.88); await nextFrame();
     this.buildEffects();
-    if (this.mirror) this.mirror.hide = [...(this.grassMeshes || []), this.leafCarpet && this.leafCarpet.mesh, this.clumps && this.clumps.mesh, this.mudLayerMesh].filter(Boolean);
+    if (this.mirror) this.mirror.hide = [...(this.grassMeshes || []), this.leafCarpet && this.leafCarpet.mesh, this.petalCarpet && this.petalCarpet.mesh, this.clumps && this.clumps.mesh, this.mudLayerMesh].filter(Boolean);
     progress(1);
     this.buildMs = Math.round(performance.now() - t0);
   }
@@ -160,6 +165,20 @@ export class World {
     }
   }
 
+  /** freizuhaltende Bereiche (Wasserfall, Schlammgrube, Pavillon, Gleise) */
+  clearAt(x, z) {
+    if (!this.clearList) {
+      const R = { waterfall: 9, mudpit: 6, canopy: 3.5, rail: 4.5, train: 8, stonewall: 2.5 };
+      this.clearList = this.track.props.filter((p) => R[p[0]]).map((p) => {
+        let px = p[1], pz = p[2];
+        if (p[0] === 'waterfall') { const inf = waterfallInfo(p[1], p[2], p[3] || 0, p[4] || 1); px = (p[1] + inf.px) / 2; pz = (p[2] + inf.pz) / 2; }
+        return { x: px, z: pz, r: R[p[0]] * (p[0] === 'stonewall' ? 1 : (p[4] || 1)) };
+      });
+    }
+    for (const c of this.clearList) if ((x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) return true;
+    return false;
+  }
+
   /** Abstand außerhalb der flachen Bereiche (0 = innerhalb) */
   zoneDist(x, z) {
     let best = Infinity;
@@ -176,7 +195,8 @@ export class World {
     this.coast = null;
     if (!this.biome.coast || this.manual) return;
     const rng = new RNG(this.seed * 3 + 1);
-    const a = rng.range(0, Math.PI * 2);
+    let a = rng.range(0, Math.PI * 2);
+    if (this.layout.coastA != null) a = this.layout.coastA;
     const cx = Math.cos(a), cz = Math.sin(a);
     let maxP = -Infinity;
     const t = this.track;
@@ -232,9 +252,17 @@ export class World {
         const nat = this.naturalHeight(x, z);
         let hh = nat;
         if (f.i >= 0) {
-          let wN = smoothstep(HW + WALL + 0.7, HW + WALL + 24, f.d);
-          if (this.zones.length) wN = Math.min(wN, smoothstep(0.6, 14, this.zoneDist(x, z)));
-          hh = lerp(BASE_Y - 0.04, nat, wN);
+          if (this.cliffs) {
+            // Felsen-Modus: Gelände folgt der Fahrbahn (in den Berg gehauen oder Klippe darunter)
+            const roadY = f.d < HW + WALL + 1.2 ? f.lowY : tr.py[f.i];
+            let wN = smoothstep(HW + WALL + 0.5, HW + WALL + (nat > roadY ? 9 : 6), f.d);
+            if (this.zones.length) wN = Math.min(wN, smoothstep(0.6, 14, this.zoneDist(x, z)));
+            hh = lerp(roadY - 0.04, nat, wN);
+          } else {
+            let wN = smoothstep(HW + WALL + 0.7, HW + WALL + 24, f.d);
+            if (this.zones.length) wN = Math.min(wN, smoothstep(0.6, 14, this.zoneDist(x, z)));
+            hh = lerp(BASE_Y - 0.04, nat, wN);
+          }
         }
         if (this.rivers.length) hh = this.riverCarve(hh, x, z);
         const k = j * (nx + 1) + i;
@@ -242,6 +270,25 @@ export class World {
       }
     }
     this.hg = { x0, z0, cell, nx, nz, h, dist };
+    // Becken unter Wasserfällen ausheben
+    this.waterfallPool = new Map();
+    for (const p of tr.props) {
+      if (p[0] !== 'waterfall') continue;
+      const inf = waterfallInfo(p[1], p[2], p[3] || 0, p[4] || 1);
+      const poolY = this.heightAt(inf.px, inf.pz);
+      this.waterfallPool.set(`${p[1]},${p[2]}`, poolY);
+      const R = inf.pr, R2 = R + 2.6;
+      const i0 = Math.max(0, Math.floor((inf.px - R2 - x0) / cell)), i1 = Math.min(nx, Math.ceil((inf.px + R2 - x0) / cell));
+      const j0 = Math.max(0, Math.floor((inf.pz - R2 - z0) / cell)), j1 = Math.min(nz, Math.ceil((inf.pz + R2 - z0) / cell));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const d = Math.hypot(x0 + i * cell - inf.px, z0 + j * cell - inf.pz);
+        if (d > R2) continue;
+        const k = j * (nx + 1) + i;
+        const bowl = poolY - 0.75 * Math.max(0, 1 - (d / R) * (d / R)) - 0.12;
+        const target = d < R ? bowl : lerp(poolY - 0.12, h[k], smoothstep(R, R2, d));
+        if (dist[k] > HW + WALL + 1.0) h[k] = Math.min(h[k], target);
+      }
+    }
   }
 
   heightAt(x, z) {
@@ -282,10 +329,11 @@ export class World {
       const x = rng.range(X0 + 4, X1 - 4), z = rng.range(Z0 + 4, Z1 - 4);
       tr.fieldAt(x, z, f);
       let species = rng.weighted(B.trees);
-      if (this.coast && coastDist(x, z) < 45 && rng.chance(0.55)) species = 'palm';
+      if (this.coast && coastDist(x, z) < 45 && rng.chance(0.55)) species = B.alpine ? 'pine' : 'palm';
       const small = species.startsWith('bush') || species === 'cactus';
       if (f.d < HW + WALL + (small ? 1.8 : 4.2)) continue;
       if (this.zoneDist(x, z) < (small ? 1.5 : 3.5)) continue;
+      if (this.clearAt(x, z)) continue;
       if (this.rivers.length && this.riverDist(x, z) < 2.5) continue;
       const h = this.heightAt(x, z);
       if (h < wl + 0.7) continue;
@@ -308,9 +356,10 @@ export class World {
       if (this.biomeKey === 'winter') return 'bigSnow';
       if (this.biomeKey === 'canyon') return 'bigDry';
       if (this.biomeKey === 'meadow') return r < 0.78 ? 'bigGreen' : r < 0.9 ? 'bigYellow' : 'bigRed';
+      if (this.biomeKey === 'alpine') return r < 0.8 ? 'bigGreen' : 'bigPink';
       return 'bigGreen';
     };
-    const alley = this.manual ? 0 : ({ meadow: 0.55, autumn: 0.85, beach: 0.12, winter: 0.25, canyon: 0 }[this.biomeKey] ?? 0.3) * (this.layout.alley ?? 1);
+    const alley = this.manual ? 0 : ({ meadow: 0.55, autumn: 0.85, beach: 0.12, winter: 0.25, canyon: 0, alpine: 0.2 }[this.biomeKey] ?? 0.3) * (this.layout.alley ?? 1);
     if (alley > 0) {
       const step = Math.max(1, Math.round(7 / (tr.length / tr.n)));
       for (let i = 0; i < tr.n; i += step) for (const side of [1, -1]) {
@@ -338,6 +387,7 @@ export class World {
     const VEGMAP = {
       tree: kindSpecies.tree, pine: this.biomeKey === 'winter' ? 'pineSnow' : 'pine', palm: 'palm', cactus: 'cactus', bush: kindSpecies.bush,
       big_green: 'bigGreen', big_orange: 'bigOrange', big_red: 'bigRed', big_yellow: 'bigYellow',
+      cherry: 'bigPink', cherry_small: 'roundPink',
     };
     this.placedMesas = []; this.placedFlowers = []; this.placedRocks = [];
     for (const [kind, x, z, rot, sc] of tr.props) {
@@ -421,6 +471,7 @@ export class World {
       if (tr.occAt(x, z) && f.d < HW + WALL + 0.9) continue;
       if (this.zoneDist(x, z) < 0.4) continue;
       if (this.rivers.length && this.riverDist(x, z) < 0.6) continue;
+      if (this.clearList && this.clearList.length && this.clearAt(x, z) && rng.chance(0.85)) continue;
       const h = this.heightAt(x, z);
       if (h < wl + 0.35) continue;
       const nearShore = h < wl + 2.0;
@@ -435,7 +486,14 @@ export class World {
       const patch = fbm(this.noise2, x * 0.024, z * 0.024, 2);
       let cell = VEG.CELL.grass, tint = [1.08, 1.08, 1.0], hs = rng.range(0.5, 1.0), ws = rng.range(1.0, 1.6);
       const r = rng.next();
-      if (biomeKey === 'meadow') {
+      if (biomeKey === 'alpine') {
+        // Blumenfelder in großen Gruppen: gelb und weiß, dazwischen saftiges Gras
+        if (nearShore) { if (r > 0.3) continue; cell = VEG.CELL.grassDry; tint = [1.05, 1.02, 0.9]; }
+        else if (patch > 0.22 && r < 0.86) { cell = VEG.CELL.flowerYellow; hs *= 1.35; ws *= 1.1; }
+        else if (patch < -0.26 && r < 0.8) { cell = VEG.CELL.flowerWhite; hs *= 1.3; }
+        else if (r < 0.03) { cell = VEG.CELL.flowerPink; hs *= 1.2; }
+        else if (r < 0.09) { cell = VEG.CELL.fern; hs *= 1.1; ws *= 1.2; }
+      } else if (biomeKey === 'meadow') {
         if (patch > 0.28 && r < 0.72) { cell = VEG.CELL.flowerBlue; hs *= 1.35; }
         else if (patch < -0.3 && r < 0.65) { cell = VEG.CELL.flowerWhite; hs *= 1.3; }
         else if (r < 0.05) { cell = VEG.CELL.flowerYellow; hs *= 1.25; }
@@ -563,6 +621,7 @@ export class World {
     const slots = {
       meadow: [TEX.grass, TEX.dirt, TEX.rock, TEX.sand],
       beach: [TEX.grass, TEX.dirt, TEX.rock, TEX.sand],
+      alpine: [TEX.grass, TEX.dirt, TEX.rock, TEX.sand],
       autumn: [TEX.grass, TEX.dirt, TEX.rock, TEX.sand],
       winter: [TEX.snow, TEX.dirt, TEX.rock, TEX.snow],
       canyon: [TEX.sand, TEX.dirt, TEX.rock, TEX.sand],
@@ -570,6 +629,7 @@ export class World {
     const tints = {
       meadow: [[0.86, 0.9, 0.8], [1, 1, 1], [1, 1, 1], [1, 1, 1]],
       beach: [[1.08, 1.06, 0.88], [1.15, 1.05, 0.9], [1.05, 1.0, 0.95], [1, 1, 1]],
+      alpine: [[0.84, 0.95, 0.76], [1, 0.98, 0.95], [0.92, 0.93, 0.95], [1.05, 1.03, 0.95]],
       autumn: [[1.18, 1.0, 0.68], [1, 0.95, 0.9], [1, 1, 1], [1, 1, 1]],
       winter: [[1, 1, 1], [0.8, 0.82, 0.86], [0.92, 0.96, 1.05], [1, 1, 1]],
       canyon: [[1.12, 0.78, 0.58], [1.45, 0.82, 0.6], [1.5, 0.86, 0.62], [1.05, 0.86, 0.66]],
@@ -711,6 +771,15 @@ vec4 waterNrm(sampler2D nm, vec2 uv) {
 {
   float d = max(vDepth, 0.0);
   vec3 wc = mix(uShallow, uDeep, smoothstep(0.0, 7.0, d));
+  // Lichtmuster (Kaustik) auf dem Grund im flachen Wasser
+  if (uIce < 0.5) {
+    float c1 = texture2D(normalMap, vWP.xz * 0.11 + uOff1 * 3.0).r;
+    float c2 = texture2D(normalMap, vWP.xz * 0.137 - uOff2 * 3.3 + 0.37).g;
+    float cau = pow(clamp(1.0 - abs(c1 - c2) * 3.2, 0.0, 1.0), 5.0);
+    float shl = 1.0 - smoothstep(0.25, 3.8, d);
+    wc += vec3(0.55, 0.75, 0.7) * cau * shl * 0.55;
+    wc = mix(wc, wc * vec3(0.92, 1.08, 1.06), shl * 0.6);
+  }
   float fn = texture2D(normalMap, vWP.xz * 0.09 + uOff2 * 2.0).r;
   float edge = 1.0 - smoothstep(0.0, 1.1, d);
   float foam = edge * smoothstep(0.42, 0.62, fn + edge * 0.45);
@@ -1092,6 +1161,9 @@ vNY2 = normalize(objectNormal).y;
     for (const sv of new Set(this.track.surf)) if (sv !== SURF.ASPHALT) surfMats[sv] = this.makeSurfaceMat(sv);
     const waterMat = null;
     const group = buildTrackMeshes(this.track, { tileMat, propMat, paintMat, boostMat, arrowMat, wallMat, surfMats, waterMat, rampMats: this.makeRampMats(aniso), padLift: this.snowLift });
+    const kerbs = buildKerbs(this.track);
+    if (kerbs) group.add(kerbs);
+    for (const m of buildMarkings(this.track, quadMesh, aniso)) group.add(m);
     if (this.trackMask && this.deepSnow) group.add(this.buildSnowLayer());
     if (this.hq && this.trackMask && !this.deepSnow && this.track.surf.includes(SURF.MUD)) group.add(this.buildMudLayer());
     group.traverse((o) => { o.matrixAutoUpdate = false; o.updateMatrix(); });
@@ -1281,7 +1353,7 @@ roughnessFactor = mix(roughnessFactor, 0.08, sfRoad * sfPud);`)
 
   buildRivers() {
     if (!this.rivers.length) return;
-    const pal = this.biomeKey === 'beach' ? [0x5fdccb, 0x0d6a88] : this.biome.canyon ? [0x58c6bb, 0x156f7e]
+    const pal = this.biomeKey === 'beach' || this.biomeKey === 'alpine' ? [0x5fdccb, 0x0d6a88] : this.biome.canyon ? [0x58c6bb, 0x156f7e]
       : this.cold ? [0x93c0d2, 0x2a5672] : [0x76ad9c, 0x1c4c56];
     const cars = [];
     for (let i = 0; i < 8; i++) cars.push(new THREE.Vector4(0, 0, -1, 0));
@@ -1769,7 +1841,7 @@ roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.45, max(mLow, smooths
           const pal = {
             bigOrange: [0xe8681a, 0xf08a28, 0xd9541c, 0xf29a30], bigRed: [0xd42a1c, 0xc41f28, 0xe2402a, 0xb81a1a],
             bigYellow: [0xe8c428, 0xd9d23a, 0xf0b028, 0xc8d23a], bigGreen: B.leaves, bigDry: [0x9a9a3a, 0xa8a040, 0x8a8a35],
-            bigSnow: [0xf4f8fc, 0xe8eef6, 0xdfe7f0],
+            bigSnow: [0xf4f8fc, 0xe8eef6, 0xdfe7f0], bigPink: B.pink || [0xff4f93, 0xff6fae, 0xf03a80, 0xff86bd],
           }[sp] || B.leaves;
           const lo = this.qname === 'low';
           geos = VEG.makeBigTree(rf, { cardsPer: (lo ? 10 : this.qname === 'high' ? 24 : 16) * (sp === 'bigSnow' ? 0.6 : 1) | 0, cell: sp === 'bigSnow' ? VEG.CELL.twigs : VEG.CELL.leaves, bare: sp === 'bigSnow' });
@@ -1781,6 +1853,7 @@ roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.45, max(mLow, smooths
           if (sp === 'roundRed') list2 = B.red || B.leaves;
           if (sp === 'roundOrange') list2 = B.leaves;
           if (sp === 'roundYellow') list2 = B.yellow || B.leaves;
+          if (sp === 'roundPink') list2 = B.pink || [0xff4f93, 0xff6fae, 0xf03a80];
           geos = VEG.makeBroadleaf(rf);
           const lc = leafColors(list2);
           colorFn = (it, c) => { lc(it, c); c.multiplyScalar(1.6); };
@@ -1938,6 +2011,14 @@ roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.45, max(mLow, smooths
     this.buildGrandstand(rng);
     // Laub auf der Straße, Holzzäune, Zuschauer
     this.buildDetails(rng);
+    // Kirschblüten unter rosa Bäumen (auf „Hoch“ wirbeln Autos sie auf)
+    {
+      const pet = petalItems(this, rng);
+      if (pet.length && this.hq) this.petalCarpet = new LeafCarpet(this.scene, pet, { ground: (x, z) => this.groundY(x, z), wet: this.rain, tex: petalTexture(), size: 0.3 });
+      else if (pet.length) buildPetalCarpetFlat(this, pet);
+    }
+    // Bahnstrecke mit Zug
+    if (this.layout.rail) buildRailway(this, this.layout.rail);
     // vorhandene Bremsspuren in Kurven
     this.buildOldSkids(rng);
     // Pfützen bei Regen
@@ -2115,6 +2196,8 @@ roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.45, max(mLow, smooths
       if (!BUILT.has(kind)) continue;
       this.instanced(itemGeometry(kind), M.plain, by[kind], { chunk: 200, cast: this.q.shadows });
     }
+    for (const it of by.waterfall || []) buildWaterfall(this, { ...it, key: `${it.x},${it.z}` }, rng);
+    for (const it of by.mudpit || []) buildMudpit(this, it, rng);
     if (by.tent && KENNEY.geo.tents) {
       this.instanced(KENNEY.geo.tents, this.propMat || M.plain, by.tent.map((t) => ({ ...t, y: t.y + 0.02, s: t.s * TS })), { chunk: 100, cast: this.q.shadows });
     }
@@ -2261,6 +2344,18 @@ roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.45, max(mLow, smooths
       quads.push([p.x + p.nx * lat, p.y + 0.03, p.z + p.nz * lat, p.nx, p.nz, p.tx, p.tz, hw, hl]);
       puddles.push({ s, lat, halfW: hw * 0.75, half: hl * 0.75 });
     }
+    // große Wasserflächen, die fast die ganze Fahrbahn bedecken (Himmel und Bäume spiegeln sich)
+    const sheets = this.storm ? 16 : 11;
+    for (let k = 0; k < sheets; k++) {
+      const s = rng.range(60, tr.length - 25);
+      const p = tr.pointAt(s);
+      if (Math.abs(tr.pointAt(s - 8).y - tr.pointAt(s + 8).y) > 0.01) continue;
+      if (puddles.some((q) => Math.abs(q.s - s) < 10 && q.halfW > 2)) continue;
+      const lat = rng.range(-1.1, 1.1);
+      const hw = rng.range(2.5, 3.4), hl = rng.range(4.5, 8.5);
+      quads.push([p.x + p.nx * lat, p.y + 0.031, p.z + p.nz * lat, p.nx, p.nz, p.tx, p.tz, hw, hl]);
+      puddles.push({ s, lat, halfW: hw * 0.7, half: hl * 0.75 });
+    }
     tr.puddles = puddles;
     const tex = canvasTexture(128, 128, (ctx, w, h) => {
       const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
@@ -2305,16 +2400,16 @@ vec4 puddleNrm(sampler2D nm, vec2 uv) {
   // ------------------------------------------------------------ Effekte
   buildEffects() {
     const hi = this.qname === 'high', lo = this.qname === 'low';
-    this.smoke = new Particles(this.scene, hi ? 800 : lo ? 300 : 450, { drag: 1.5, emissive: this.night ? 0x1c1f26 : 0x5c5c5c });
+    this.smoke = new Particles(this.scene, hi ? 1100 : lo ? 340 : 600, { drag: 1.5, emissive: this.night ? 0x1c1f26 : 0x5c5c5c });
     this.sparks = new Particles(this.scene, 200, { geometry: new THREE.BoxGeometry(0.05, 0.05, 0.3), basic: true, additive: true, gravity: 16, drag: 0.5, toneMapped: false });
     this.flames = new Particles(this.scene, 160, { geometry: new THREE.OctahedronGeometry(0.2, 0), basic: true, additive: true, drag: 3.2, toneMapped: false });
     this.confetti = new Particles(this.scene, 300, { geometry: new THREE.PlaneGeometry(0.18, 0.1), basic: true, gravity: 2.4, drag: 0.9 });
     this.confetti.mesh.material.side = THREE.DoubleSide;
-    this.skids = new SkidMarks(this.scene, hi ? 6000 : 3000, 0.5);
+    this.skids = new SkidMarks(this.scene, hi ? 16000 : lo ? 5000 : 9000, 0.5);   // Bremsspuren bleiben lange liegen
     if (this.rain) this.drops = new Particles(this.scene, hi ? 500 : 250, { geometry: new THREE.OctahedronGeometry(0.045, 0), basic: true, gravity: 15, drag: 0.5 });
     if (this.snowRoad > 0 && !this.trackMask) this.tracks = new SkidMarks(this.scene, hi ? 6000 : 3000, 0.2);
     // Kenney-Rauchwolken (Reifenqualm beim Driften)
-    this.puffs = new Puffs(this.scene, hi ? 900 : lo ? 320 : 560, KENNEY.smokeTex);
+    this.puffs = new Puffs(this.scene, hi ? 1600 : lo ? 420 : 900, KENNEY.smokeTex);
     const tod = this.settings.time;
     const pk = this.night ? 0.2 : tod === 'sunset' ? 0.58 : 0.9;
     const wk = this.rain ? (this.storm ? 0.62 : 0.7) : this.mistW ? 0.82 : 1;
@@ -2350,6 +2445,7 @@ vec4 puddleNrm(sampler2D nm, vec2 uv) {
       this.puddleU.uOff2.value.set(-this.time * 0.04, this.time * 0.06);
     }
     if (this.boostTex) this.boostTex.offset.y = -((this.time * 1.4) % 1);
+    for (const fn of this.sceneryUpdaters) fn(dt, this.time);
     if (focus) this.updateShadow(focus);
     if (this.cloudCaster && focus) this.cloudCaster.position.set(focus.x, BASE_Y + 26, focus.z);
     this.smoke.update(dt);
@@ -2368,9 +2464,10 @@ vec4 puddleNrm(sampler2D nm, vec2 uv) {
 
   /** Effekte von „Hoch“, die die Autos brauchen (Laub aufwirbeln) */
   updateHQ(dt, cars) {
-    if (this.leafCarpet) {
-      if (dt > 0) this.leafCarpet.kick(cars);
-      this.leafCarpet.update(dt, this.time);
+    for (const lc of [this.leafCarpet, this.petalCarpet]) {
+      if (!lc) continue;
+      if (dt > 0) lc.kick(cars);
+      lc.update(dt, this.time);
     }
   }
 

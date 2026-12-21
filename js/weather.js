@@ -305,11 +305,11 @@ export class WeatherFX {
   buildAmbient() {
     const w = this.w, B = w.biomeKey;
     this.leafMode = B === 'autumn' && !w.snow;
-    this.pollen = B === 'meadow' && !w.night && !w.rain && !w.snow && !this.W.mist;
-    this.fireflies = w.night && !w.rain && !w.snow && (B === 'meadow' || B === 'autumn' || B === 'beach');
+    this.pollen = (B === 'meadow' || B === 'alpine') && !w.night && !w.rain && !w.snow && !this.W.mist;
+    this.fireflies = w.night && !w.rain && !w.snow && (B === 'meadow' || B === 'autumn' || B === 'beach' || B === 'alpine');
     this.dust = B === 'canyon' && !w.rain && !w.snow;
     this.sparkle = B === 'winter' && !w.snow && !w.night;
-    this.gulls = B === 'beach' && !w.night && !w.rain && !this.W.mist;
+    this.gulls = (B === 'beach' || B === 'alpine') && !w.night && !w.rain && !this.W.mist;
     if (this.leafMode || this.dust) {
       const geo = this.leafMode ? new THREE.PlaneGeometry(0.26, 0.18) : new THREE.IcosahedronGeometry(0.5, 1);
       this.amb = new Particles(this.scene, this.hi ? 420 : 220, { geometry: geo, drag: 0.35, emissive: this.dust ? 0x3a2a1c : 0x1a1208 });
@@ -322,6 +322,14 @@ export class WeatherFX {
     }
     if (this.dust) this.buildTumbleweeds();
     if (this.gulls) this.buildGulls();
+    // Kirschblüten fallen von rosa Bäumen
+    this.pinkTrees = (w.pinkTrees || []).filter(() => true);
+    if (this.pinkTrees.length && !w.snow) {
+      this.petals = new Particles(this.scene, this.hi ? 360 : 180, { geometry: new THREE.PlaneGeometry(0.17, 0.13), drag: 0.6, emissive: 0x3a0c1c });
+      this.petals.mesh.material.side = THREE.DoubleSide;
+      this.petalAcc = 0;
+      this.petalCols = (w.biome.pink || [0xff4f93, 0xff6fae, 0xf03a80, 0xff86bd]).map((c) => new THREE.Color(c));
+    }
   }
 
   updateAmbient(dt, focus) {
@@ -358,6 +366,20 @@ export class WeatherFX {
     }
     if (this.tumble) this.updateTumbleweeds(dt, focus);
     if (this.gull) this.updateGulls(dt, focus);
+    if (this.petals) {
+      const near = this.pinkTrees.filter((t) => Math.abs(t.x - focus.x) < 60 && Math.abs(t.z - focus.z) < 60);
+      this.petalAcc += dt * Math.min(40, near.length * 4) * (this.hi ? 1 : 0.6);
+      while (this.petalAcc > 1 && near.length) {
+        this.petalAcc -= 1;
+        const t = near[Math.floor(Math.random() * near.length)];
+        const big = t.species === 'bigPink', R = (big ? 4 : 1.8) * (t.s || 1), top = (big ? 6.5 : 3.8) * (t.s || 1);
+        const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R;
+        const c = this.petalCols[Math.floor(Math.random() * this.petalCols.length)];
+        this.petals.spawn(t.x + Math.cos(a) * r, t.y + top * (0.6 + Math.random() * 0.4), t.z + Math.sin(a) * r,
+          this.wind.x * 0.6 + rnd(-0.4, 0.4), -rnd(0.5, 0.9), this.wind.y * 0.6 + rnd(-0.4, 0.4), rnd(6, 10), 1, 1, c.r, c.g, c.b, 1, rnd(2, 6), rnd(0.8, 1.6));
+      }
+      this.petals.update(dt);
+    }
   }
 
   buildTumbleweeds() {

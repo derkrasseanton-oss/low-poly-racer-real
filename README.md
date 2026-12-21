@@ -5,18 +5,23 @@ Ein 3D-Rennspiel für den Browser im Stil von **Kenneys „Starter Kit Racing“
 ## Was drin ist
 
 - **Kenneys System:** Die Strecken werden wie die GridMap im Kit aus Kacheln gelegt (Gerade, 90°-Kurve, Start/Ziel mit Torbogen). Dazu kommen Kenneys Bodenwellen und Zeltplätze.
-- **Strecke wählen:** *Fertige Strecken* (acht Kurse mit viel Deko: Herbstallee, Waldring, Winterpass, Strandpiste, Schlammpiste, Wüstenrallye, Canyon-Sprünge, Nachtrennen), *Zufall* (jede Nummer 1–99999 ist ein eigener Kurs, Nr. 0 ist der Original-Kurs aus dem Starter Kit) oder *Eigene* (aus dem Strecken-Editor).
+- **Strecke wählen:** *Fertige Strecken* (neun Kurse mit viel Deko: Herbstallee, Waldring, Winterpass, Strandpiste, Schlammpiste, Wüstenrallye, Canyon-Sprünge, Nachtrennen, Bergpass), *Zufall* (jede Nummer 1–99999 ist ein eigener Kurs, Nr. 0 ist der Original-Kurs aus dem Starter Kit) oder *Eigene* (aus dem Strecken-Editor).
 - **Beläge:** Asphalt, **Schlamm** (rutschig, langsamer, Pfützen und Furchen, Schlammbrocken, das Auto wird dreckig, Schlamm spritzt auf den Bildschirm), **Sand** (etwas rutschig, Staubwolken, feines Korn und Windrippel; Reifen graben sichtbare Rillen mit aufgeworfenem Rand) und **Wasserdurchfahrten** (die Strecke führt quer durch einen Fluss oder eine Lagune mit flachem Ufer und Schaumrand; bremsen stark, Gischt, Bugwelle und Schaum, waschen das Auto wieder sauber).
-- **Höhe:** Strecken mit Steigungen, Gefällen und Hochstraßen auf Betonmauern (fertige Strecken, viele Zufallsstrecken und im Editor mit „Höher/Tiefer“). Bergauf wird man etwas langsamer, bergab schneller.
+- **Höhe:** Strecken mit Steigungen, Gefällen und Hochstraßen auf Betonmauern (fertige Strecken, viele Zufallsstrecken und im Editor mit „Höher/Tiefer“, bis 4 Stufen = 8 m). Bergauf wird man etwas langsamer, bergab schneller.
+- **Mehrere Ebenen:** Eine Strecke darf sich selbst kreuzen. Die eine Fahrbahn führt dann auf einer **Brücke** über die andere hinweg, die durch eine **Unterführung** mit Betonwiderlagern fährt. Autos auf Brücke und Unterführung stoßen nicht zusammen.
+- **Bergpass** (neue fertige Strecke): Serpentinen bis 8 m Höhe mit Stützmauern, in den Fels gehauene Abschnitte, Brücke über die eigene Strecke, Sprungschanze ganz oben, Wasserfall mit Becken und Gischt, Kirschbäume, Blumenfelder, Schlammgrube, Steinmauern, Pavillons am Start, eine Bahnbrücke mit fahrendem Zug am türkisen Strand.
+- **Welt „Bergland“:** grüne Hänge, Tannen, Felsen, große gelbe und weiße Blumenfelder, rosa Kirschbäume und Meer mit Lichtmustern im flachen Wasser.
+- **Strecken-Deko:** rot-weiße Randsteine in allen Kurven, „SLOW“ vor Haarnadelkurven, Pfeil-Chevrons am Anfang langer Geraden.
+- **Kirschblüten:** rosa Bäume lassen Blüten fallen, darunter liegt ein Blütenteppich, den die Autos auf „Hoch“ aufwirbeln.
 - **Große Laubbäume**, deren Kronen über die Strecke ragen und über dem eigenen Auto durchsichtig werden, damit man immer sieht, wohin man fährt.
-- **Regen:** nasse, glänzende Fahrbahn mit Regentropfen-Ringen, Pfützen mit Ringen und Spritzern, nasses Laub, weiße Richtungspfeile vor Kurven.
+- **Regen:** nasse, glänzende Fahrbahn mit Regentropfen-Ringen, Pfützen und große Wasserflächen quer über die Fahrbahn (auf „Hoch“ spiegeln sich Himmel und Bäume), Spritzer, nasses Laub, weiße Richtungspfeile vor Kurven.
 - **Fahrzeuge aus dem Kit:** Pickup, Rancher, Surfer, Kombi und Motorrad.
 - **Lackiererei** (Hauptmenü → Garage → „Lackiererei“): Lackfarbe und Zweitfarbe (10 Vorgaben oder jede eigene Farbe), Muster (Einfarbig, Rennstreifen, Seitenstreifen, Zweifarbig, Karo, Flammen), Lackart (Glanz, Metallic, Matt, Chrom) und eine Startnummer 1–99 auf den Türen. Mitspieler sehen die Lackierung im Multiplayer, KI-Gegner bekommen eigene Lackierungen.
 - **Sichtbarer Schaden** (Renn-Einstellung „Schaden“: Aus, Sichtbar, Sichtbar + langsamer): Bei harten Treffern gegen Banden oder andere Autos wird die Karosserie an der Aufprallstelle eingedrückt (Front, Heck, Seiten), mit Kratzern und blankem Blech. Stark beschädigte Autos qualmen aus dem Motorraum; bei „Sichtbar + langsamer“ verliert das Auto bis zu 20 % Höchstgeschwindigkeit. Im Multiplayer gilt die Einstellung des Gastgebers.
 - **Fahrphysik wie im Kit:** Das Gas stellt eine Fahrstufe ein, das Fahrzeug dreht schnell und rutscht um die Ecken. Lange Drifts laden einen Boost auf.
 - **Kenney-Kamera:** feste Schrägansicht von oben, die beim schnellen Fahren herauszoomt. Alternativ Verfolger-, Hoch- und Nahkamera.
-- Kenneys Sounds für Motor, Reifenquietschen und Aufprall, dazu die typischen Rauchwolken.
-- 5 Welten: Blumenwiese, Tropenstrand, Herbstwald, Winterland, Canyon.
+- Kenneys Sounds für Motor, Reifenquietschen und Aufprall, dazu die typischen Rauchwolken. Beim Driften bleibt dichter Rauch lange in der Luft hängen, Bremsspuren bleiben auf dem Asphalt liegen, Scheinwerfer und Rücklichter leuchten auch am Tag (Bremslicht beim Bremsen heller).
+- 6 Welten: Blumenwiese, Tropenstrand, Herbstwald, Winterland, Canyon, Bergland.
 - Tag, Abend oder Nacht (mit Scheinwerfern und Laternen). Wetter: klar, Regen, Gewitter, Schnee, Schneesturm oder Nebel, jeweils mit eigenen Effekten.
 - KI-Gegner, Runden- und Bestzeiten, Minimap, Ergebnisliste.
 - Touch-Steuerung mit **Richtungs-Joystick** (oder Pfeiltasten/Schieberegler), Auto-Gas, Lenkhilfe und Vibration. Dazu Tastatur und Controller.
@@ -77,13 +82,13 @@ Diesen Link kannst du an Freunde schicken. Er funktioniert auf PC, Tablet und Ha
 
 Im Hauptmenü auf **Strecken-Editor**. Der Editor hat fünf Bereiche:
 
-- **Strecke:** Mit gedrückter Maus oder dem Finger über die Kacheln ziehen. Zurückziehen löscht wieder, zum grünen Startpunkt ziehen schließt die Runde. Auf einer fertigen Runde von einer Stelle zur anderen ziehen leitet die Strecke um. Dazu Löschen, Start/Ziel setzen, Richtung umkehren und als Vorlage eine fertige Strecke, eine Zufallsstrecke oder das Kenney-Original.
-- **Teile:** Rampe, Bodenwelle und Boost-Feld auf gerade Kacheln setzen (Bodenwelle und Boost je nach Tippstelle links, mittig oder rechts). Unter **Belag** Kacheln zu Asphalt, Schlamm, Sand oder Wasser machen. Mit **Höher/Tiefer** Kacheln anheben oder absenken (bis 3 Stufen): Steigungen entstehen automatisch auf Geraden, Kurven und Start/Ziel bleiben flach.
+- **Strecke:** Mit gedrückter Maus oder dem Finger über die Kacheln ziehen. Zurückziehen löscht wieder, zum grünen Startpunkt ziehen schließt die Runde. **Brücken:** Zieh die Strecke quer über eine gerade Kachel – dort entsteht eine Kreuzung, die zweite Überfahrt liegt automatisch eine Stufe höher auf einer Brücke, und die Kachel danach geht geradeaus weiter. Direkt vor und hinter der Brücke braucht es eine Gerade (für die Steigung); mit **Höher/Tiefer** kannst du die Brücke noch höher legen. Auf einer fertigen Runde von einer Stelle zur anderen ziehen leitet die Strecke um. Dazu Löschen, Start/Ziel setzen, Richtung umkehren und als Vorlage eine fertige Strecke, eine Zufallsstrecke oder das Kenney-Original.
+- **Teile:** Rampe, Bodenwelle und Boost-Feld auf gerade Kacheln setzen (Bodenwelle und Boost je nach Tippstelle links, mittig oder rechts). Unter **Belag** Kacheln zu Asphalt, Schlamm, Sand oder Wasser machen. Mit **Höher/Tiefer** Kacheln anheben oder absenken (bis 4 Stufen): Steigungen entstehen automatisch auf Geraden, Kurven und Start/Ziel bleiben flach.
 - **Gelände:** Wahl zwischen **Selbst bauen** (Standard für neue Strecken: kein Zufallsgelände, keine automatischen Bäume, Felsen, Zäune, Laternen oder Zuschauer – nur was du baust) und **Automatisch** (das Spiel ergänzt Hügel und Natur). Pinsel zum **Anheben, Absenken, Glätten, Ebnen** und **See graben** (unter dem Wasserspiegel entsteht ein See), dazu Hügel/Senke als Stempel. Unter **Boden malen** Wiese, Blumenwiese, Rasen, Erde, Sand oder Fels malen – Gras und Blumen wachsen im Spiel nur dort, wo Wiese gemalt ist. Pinselgröße und Stärke stehen rechts im Eigenschaften-Panel.
-- **Objekte:** über 30 Objekte in drei Kategorien, jeweils mit Vorschaubild:
-  - *Natur:* Laubbaum, Nadelbaum, Palme, Kaktus, Busch, großer Baum, Herbstbäume (orange, rot, gelb), Fels, großer Fels, Steine, Tafelberg, Blumen.
-  - *Rennstrecke:* Reifenstapel, Reifenwand, Pylone, Strohballen, Absperrgitter, Holzzaun, Kurvenschild, Werbebanner, Zielflagge, Laterne (leuchtet nachts), Torbogen.
-  - *Bauten & Leute:* Zuschauer, Tribüne mit Publikum, Zelt, Holzhütte, Boxengarage, Turm, Fässer, Kisten.
+- **Objekte:** über 40 Objekte in drei Kategorien, jeweils mit Vorschaubild:
+  - *Natur:* Laubbaum, Nadelbaum, Palme, Kaktus, Busch, großer Baum, Herbstbäume (orange, rot, gelb), Kirschbaum (groß und klein, mit fallenden Blüten), Fels, großer Fels, Steine, Tafelberg, Blumen, Wasserfall (mit Becken und Gischt, die Größe bestimmt die Höhe), Schlammgrube (mit Reifen und Steinmauer).
+  - *Rennstrecke:* Reifenstapel, Reifenwand, Pylone, Strohballen, Absperrgitter, Holzzaun, Kurvenschild, Werbebanner, Zielflagge, Laterne (leuchtet nachts), Torbogen, Steinmauer.
+  - *Bauten & Leute:* Zuschauer, Tribüne mit Publikum, Zelt, Holzhütte, Boxengarage, Turm, Fässer, Kisten, Pavillon (rot-weiß), Bahngleis, Zug.
   Ein Geisterbild zeigt, wo das Objekt landet. Klicken setzt eins, Ziehen setzt mehrere im passenden Abstand. Drehung und Größe stellst du rechts ein (oder zufällig). Mit **Auswählen** ein Objekt anklicken, verschieben, drehen, vergrößern, duplizieren oder löschen; der **Radierer** löscht alles unter dem Pinsel.
 - **Welt:** Welt, Tageszeit und Wetter für die Probefahrt.
 
@@ -121,6 +126,7 @@ js/maps.js            fertige Strecken (Kachelweg + Thema, Deko wird daraus erze
 js/kenney.js          lädt Kenneys Modelle, färbt Fahrzeuge um, Vorschaubilder
 js/track.js           Kachel-Streckengenerator, Kollisionsdaten, Kachel-Meshes
 js/world.js           Gelände, Wasser, Himmel, Licht, Pflanzen, Deko
+js/scenery.js         Wasserfall, Schlammgrube, Bahn mit Zug, Kirschblüten, Randsteine, Fahrbahn-Schriften
 js/car.js             Fahrzeuge und Fahrphysik (nach Kenneys vehicle.gd)
 js/camera.js          Kenney-Kamera und weitere Kameras
 js/ai.js              KI-Fahrer

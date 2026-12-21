@@ -26,6 +26,10 @@ export const ITEMS = {
   stones: { cat: 'nature', label: 'Steine', veg: 'stones', sp: 2.5, r: 1.4, rnd: true },
   mesa: { cat: 'nature', label: 'Tafelberg', veg: 'mesa', sp: 20, r: 10, rnd: true },
   flowers: { cat: 'nature', label: 'Blumen', veg: 'flowers', sp: 3, r: 2, rnd: true },
+  cherry: { cat: 'nature', label: 'Kirschbaum', veg: 'bigPink', sp: 7, r: 4, rnd: true },
+  cherry_small: { cat: 'nature', label: 'Kleiner Kirschbaum', veg: 'roundPink', sp: 3.2, r: 1.8, rnd: true },
+  waterfall: { cat: 'nature', label: 'Wasserfall', sp: 16, r: 6 },
+  mudpit: { cat: 'nature', label: 'Schlammgrube', sp: 10, r: 5, rnd: true },
   tires: { cat: 'race', label: 'Reifenstapel', sp: 1.1, r: 0.6, rnd: true },
   tirewall: { cat: 'race', label: 'Reifenwand', sp: 4.6, r: 2.4 },
   cone: { cat: 'race', label: 'Pylone', sp: 1.2, r: 0.4 },
@@ -37,6 +41,7 @@ export const ITEMS = {
   flag: { cat: 'race', label: 'Zielflagge', sp: 2, r: 0.8 },
   lamp: { cat: 'race', label: 'Laterne', sp: 6, r: 0.6 },
   arch: { cat: 'race', label: 'Torbogen', sp: 12, r: 5 },
+  stonewall: { cat: 'race', label: 'Steinmauer', sp: 4.2, r: 2.1 },
   people: { cat: 'build', label: 'Zuschauer', sp: 4, r: 1.8, rnd: true },
   stand: { cat: 'build', label: 'Tribüne', sp: 10, r: 5 },
   tent: { cat: 'build', label: 'Zelt', sp: 8, r: 4 },
@@ -45,6 +50,9 @@ export const ITEMS = {
   tower: { cat: 'build', label: 'Turm', sp: 6, r: 2 },
   barrels: { cat: 'build', label: 'Fässer', sp: 2, r: 1, rnd: true },
   crates: { cat: 'build', label: 'Kisten', sp: 2.2, r: 1.1, rnd: true },
+  canopy: { cat: 'build', label: 'Pavillon', sp: 6, r: 3 },
+  rail: { cat: 'build', label: 'Bahngleis', sp: 9, r: 4.5 },
+  train: { cat: 'build', label: 'Zug', sp: 16, r: 7 },
   // alte Strecken
   bigtree: { cat: 'nature', label: 'Großer Baum (passend)', veg: 'bigtree', sp: 7, r: 4, rnd: true, hidden: true },
 };
@@ -108,6 +116,52 @@ const BUILDERS = {
   big_red: () => bigTree(0xc8261e),
   big_yellow: () => bigTree(0xe8c428),
   bigtree: () => bigTree(0xe0782a),
+  cherry: () => bigTree(0xff5a9a),
+  cherry_small: () => merge([cyl(0.18, 0.26, 1.8, 6, 0x6b4a2f, 0, 0.9, 0), ico(1.5, 0, 0xff5a9a, 0, 2.9, 0, 1, 1.05, 1), ico(1.0, 0, 0xff86bd, 0.6, 3.6, 0.3)]),
+  waterfall: () => {
+    const p = [dode(3.2, 0x7d786f, 0, 4.0, -2.2, 1.3, 1.45, 0.8), dode(2.0, 0x8b867d, -3.2, 1.8, -1.2, 1, 1.1, 1), dode(1.8, 0x857f76, 3.1, 1.6, -1.0, 1, 1.1, 1)];
+    p.push(box(2.6, 7.2, 0.25, 0xd8f4f8, 0, 4.0, 0.25));
+    const pool = new THREE.CylinderGeometry(3.6, 3.6, 0.12, 20); pool.translate(0, 0.08, 2.8);
+    p.push(colored(pool, 0x46d6cc));
+    return merge(p);
+  },
+  mudpit: () => {
+    const g = new THREE.CylinderGeometry(4.2, 4.2, 0.08, 22); g.scale(1, 1, 0.75); g.translate(0, 0.04, 0);
+    const p = [colored(g, 0x5a4330), ico(0.9, 0, 0x3a5f6a, 1.2, 0.02, 0.4, 1.4, 0.05, 1), ico(0.7, 0, 0x3a5f6a, -1.6, 0.02, -0.6, 1.4, 0.05, 1)];
+    for (let k = 0; k < 9; k++) { const a = Math.PI * (0.15 + k * 0.09); p.push(...tireStack(Math.cos(a) * 4.6, -Math.sin(a) * 3.6, 2)); }
+    return merge(p);
+  },
+  stonewall: () => {
+    const p = [];
+    const cols = [0x8f8a82, 0x7f7a73, 0x9c968d, 0x857f77];
+    for (let row = 0; row < 4; row++) {
+      const off = row % 2 ? 0.35 : 0;
+      for (let i = 0; i < 6; i++) {
+        const x = -1.75 + off + i * 0.7;
+        if (x > 1.9) continue;
+        p.push(box(0.66, 0.34, 0.62, cols[(row * 3 + i) % cols.length], x, 0.18 + row * 0.36, 0, ((row + i) % 3 - 1) * 0.03));
+      }
+    }
+    p.push(box(4.1, 0.12, 0.7, 0x9a958c, 0, 1.5, 0));
+    return merge(p);
+  },
+  canopy: () => {
+    const p = [];
+    for (const [x, z] of [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]]) p.push(cyl(0.06, 0.06, 2.6, 6, STEEL, x, 1.3, z));
+    // gestreiftes Dach (rot/weiß) als flache Pyramide
+    for (let i = 0; i < 8; i++) {
+      const roof = new THREE.ConeGeometry(3.3, 1.0, 4, 1, true, (i / 8) * Math.PI * 2 + Math.PI / 4, Math.PI / 4);
+      roof.translate(0, 3.1, 0);
+      p.push(colored(roof, i % 2 ? WHITE : RED));
+    }
+    for (const [x, z, ry] of [[0, 2.33, 0], [0, -2.33, 0], [2.33, 0, Math.PI / 2], [-2.33, 0, Math.PI / 2]]) {
+      for (let k = 0; k < 6; k++) p.push(box(0.78, 0.32, 0.04, k % 2 ? WHITE : RED, (ry ? 0 : -1.95 + k * 0.78) + x, 2.45, (ry ? -1.95 + k * 0.78 : 0) + z, ry));
+    }
+    p.push(box(1.6, 0.8, 0.7, 0xe8e6e1, 0, 0.4, 0.8), box(1.7, 0.06, 0.8, 0x9aa0a8, 0, 0.82, 0.8));
+    return merge(p);
+  },
+  rail: () => railPiece(9),
+  train: () => trainModel(),
   rock: () => merge([dode(0.9, 0x8b867d, 0, 0.3, 0, 1.2, 0.7, 1)]),
   boulder: () => merge([dode(0.9, 0x7d786f, 0, 0.3, 0, 1.2, 0.75, 1)]),
   stones: () => merge([dode(0.35, 0x8b867d, 0, 0.12, 0, 1.2, 0.7, 1), dode(0.28, 0x96918a, 0.6, 0.1, 0.3), dode(0.22, 0x7d786f, -0.5, 0.08, 0.4), dode(0.3, 0x8b867d, 0.2, 0.1, -0.6), dode(0.2, 0x96918a, -0.4, 0.07, -0.4)]),
@@ -196,6 +250,37 @@ const BUILDERS = {
     cyl(0.32, 0.32, 0.95, 12, 0x2f6fb8, 0.68, 0.47, 0.15), cyl(0.33, 0.33, 0.06, 12, 0x8c939b, 0.68, 0.7, 0.15), cyl(0.32, 0.32, 0.95, 12, 0x3a9a4a, 0.3, 0.47, -0.6)]),
   crates: () => merge([box(0.9, 0.9, 0.9, 0xa8743e, 0, 0.45, 0), box(0.92, 0.1, 0.92, WOOD2, 0, 0.6, 0), box(0.75, 0.75, 0.75, 0xb8844a, 0.95, 0.375, 0.1, 0.3), box(0.7, 0.7, 0.7, 0xa8743e, 0.15, 1.25, 0.05, 0.5)]),
 };
+function railPiece(len) {
+  const p = [];
+  const g = new THREE.BoxGeometry(3.0, 0.3, len); g.translate(0, 0.15, 0);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) if (pos.getY(i) > 0.2) pos.setX(i, pos.getX(i) * 0.8);   // Schotterbett schräg
+  p.push(colored(g, 0x7d7a74));
+  const n = Math.round(len / 0.75);
+  for (let k = 0; k < n; k++) p.push(box(2.3, 0.12, 0.26, 0x5a3e2a, 0, 0.34, -len / 2 + (k + 0.5) * (len / n)));
+  for (const x of [-0.72, 0.72]) { p.push(box(0.1, 0.14, len, 0x9aa2aa, x, 0.47, 0)); p.push(box(0.2, 0.04, len, 0x6a7076, x, 0.4, 0)); }
+  return merge(p);
+}
+function trainModel() {
+  const p = [];
+  const wagon = (z, col, loco) => {
+    p.push(box(2.3, 0.35, 5.6, DARK, 0, 0.75, z));
+    for (const wz of [-1.9, 1.9]) for (const x of [-1.0, 1.0]) p.push(cyl(0.42, 0.42, 0.2, 10, 0x1d1f23, x, 0.5, z + wz, Math.PI / 2));
+    if (loco) {
+      p.push(box(2.4, 2.1, 3.2, col, 0, 2.0, z - 1.0), box(2.2, 1.5, 2.3, col, 0, 1.7, z + 1.6), box(2.42, 0.4, 3.22, WHITE, 0, 2.2, z - 1.0));
+      p.push(box(2.0, 0.6, 0.05, 0x9fd3ef, 0, 2.55, z - 2.62), box(0.05, 0.6, 1.4, 0x9fd3ef, 1.21, 2.55, z - 1.0), box(0.05, 0.6, 1.4, 0x9fd3ef, -1.21, 2.55, z - 1.0));
+      p.push(cyl(0.25, 0.3, 0.8, 8, DARK, 0, 2.8, z + 2.2), box(2.5, 0.16, 3.4, 0x3a3d44, 0, 3.12, z - 1.0));
+      p.push(box(0.35, 0.2, 0.05, 0xfff2b0, -0.7, 1.3, z - 2.82), box(0.35, 0.2, 0.05, 0xfff2b0, 0.7, 1.3, z - 2.82));
+    } else {
+      p.push(box(2.4, 2.0, 5.2, col, 0, 1.95, z), box(2.42, 0.32, 5.22, WHITE, 0, 1.6, z), box(2.5, 0.14, 5.4, 0x5a5e66, 0, 3.0, z));
+      for (let k = 0; k < 4; k++) for (const x of [-1.21, 1.21]) p.push(box(0.05, 0.6, 0.85, 0x9fd3ef, x, 2.3, z - 1.8 + k * 1.2));
+    }
+  };
+  wagon(-6.0, 0xd8322a, true); wagon(0, 0x2f6fb8, false); wagon(6.0, 0x2f6fb8, false);
+  return merge(p);
+}
+export { railPiece, trainModel };
+
 function bigTree(c) {
   return merge([cyl(0.35, 0.55, 4.6, 7, 0x6b4a2f, 0, 2.3, 0), ico(4.0, 1, c, 0, 6.3, 0, 1, 0.7, 1), ico(2.4, 0, c, 2.2, 6.8, 1.0, 1, 0.8, 1)]);
 }
@@ -208,7 +293,7 @@ export function itemGeometry(kind) {
 }
 
 /** Objekte, die das Spiel mit dieser gemeinsamen Geometrie zeichnet */
-export const BUILT = new Set(['cone', 'hay', 'barrier', 'fence', 'sign', 'banner', 'flag', 'lamp', 'arch', 'stand', 'hut', 'pitbox', 'tower', 'barrels', 'crates']);
+export const BUILT = new Set(['cone', 'hay', 'barrier', 'fence', 'sign', 'banner', 'flag', 'lamp', 'arch', 'stand', 'hut', 'pitbox', 'tower', 'barrels', 'crates', 'stonewall', 'canopy', 'rail', 'train']);
 
 /** Sitzplätze der Tribüne (lokal) für Zuschauer im Spiel */
 export function standSeats() {

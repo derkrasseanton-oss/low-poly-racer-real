@@ -14,7 +14,7 @@ export const CONFIG = {
   BASE_Y: 3.4,          // Höhe der (flachen) Strecke
   SPACING: 1.0,         // Abstand der Streckenpunkte
   SPEED_KMH: 6.0,       // Umrechnung Einheiten/s -> km/h (Anzeige)
-  PROTOCOL: 3,          // Netzwerk-Protokollversion
+  PROTOCOL: 4,          // Netzwerk-Protokollversion (4: Brücken, Bergpass, Nachrichten in Stücken)
   PEER_PREFIX: 'lowpolyracer-v1-',
   // Optional eigener PeerJS-Server, z.B. { host: 'peer.example.com', port: 443, path: '/', secure: true }
   // null = kostenloser öffentlicher PeerJS-Server
@@ -61,6 +61,7 @@ export const BIOMES = {
     treeDensity: 1.0,
     leaves: [0x3d8a37, 0x4f9b3a, 0x2f7a31],
     red: [0xd9452a, 0xe5672b],
+    pink: [0xff4f93, 0xff6fae, 0xf03a80, 0xff86bd],
     pine: [0x2c6a3c, 0x356f3f],
     hedge: [0x3f8f32, 0x4ea33a],
     rocks: 0.35, rockColor: 0x8b867d,
@@ -120,6 +121,25 @@ export const BIOMES = {
     rocks: 0.35, rockColor: 0x8d96a3,
     waterShallow: 0xc4e8f6, waterDeep: 0x86b8da, foam: 0xffffff,
     fogTint: 0xe3edf6, hemiGround: 0xbfd0e4,
+  },
+  alpine: {
+    label: 'Bergland',
+    ground: [0x5c9a34, 0x6cad3b, 0x7dbb48, 0x579032],
+    dirt: 0x75664a, rock: 0x8d877e, sand: 0xeedcaa,
+    hill: 12, water: -1.2, coast: true, alpine: true,
+    blade: [0x3c7a26, 0xa6d45e],
+    flowers: [0xffd83a, 0xf8f8f0, 0xff6fae],
+    flowerDensity: 1.2, grassDensity: 1.05,
+    trees: [['pine', 0.62], ['round', 0.18], ['roundPink', 0.07], ['bush', 0.13]],
+    treeDensity: 0.95,
+    leaves: [0x3d8a37, 0x4f9b3a, 0x2f7a31],
+    red: [0xd9452a, 0xe5672b],
+    pink: [0xff4f93, 0xff6fae, 0xf03a80, 0xff86bd],
+    pine: [0x24705a, 0x2b7a60],
+    hedge: [0x3f8f32, 0x4ea33a],
+    rocks: 0.7, rockColor: 0x8a847b,
+    waterShallow: 0x38e2d2, waterDeep: 0x0f78ad, foam: 0xffffff,
+    fogTint: 0xd8ecf4, hemiGround: 0x55703a,
   },
   canyon: {
     label: 'Canyon',

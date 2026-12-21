@@ -74,6 +74,24 @@ export const MAPS = [
     ramps: [36], bumps: [[1, 1.9]], pads: [[15, 0], [23, 0]], lift: [[3, 13, 1], [25, 34, 1]],
     theme: { edge: 0.65, forest: 0.7, small: 0.35, crowds: 4, tents: 2, hills: 2, lake: 1, nature: 1.35, hilly: 1.0 },
   },
+  {
+    id: 'bergpass', name: 'Bergpass', desc: 'Serpentinen am Berg, Brücke über die eigene Strecke, Wasserfall, Bahn und Strand',
+    moves: 'E5 S6 E2 N5 E1 S5 E1 N8 W7 S5 W3 N3 E1',
+    world: { biome: 'alpine', time: 'day', weather: 'clear' },
+    ramps: [28], bumps: [[7, 1.8]], pads: [[37, 0]],
+    lift: [[14, 15, 1], [16, 19, 2], [20, 21, 3], [22, 34, 4], [35, 35, 3], [36, 43, 2], [44, 44, 1]],
+    cliffs: true, coast: Math.PI / 2,
+    hills: [[106, 10, 46, 27], [96, -34, 34, 18], [60, -58, 40, 22], [-46, -38, 34, 11], [22, -66, 30, 14], [-60, 30, 26, 7]],
+    rail: { pts: [[-160, 86], [-40, 88], [60, 87], [180, 82]], y: 2.6 },
+    // Objekte in Kachel-Koordinaten: [Art, i, j, Drehung, Größe]
+    props: [
+      ['waterfall', 11.0, 1.4, -1.5708, 1.6], ['cherry', 3.6, -1.0, 0, 1.15], ['cherry', 0.7, 1.6, 0, 1.0], ['cherry', 6.3, 3.4, 0, 1.1],
+      ['cherry', -2.3, 1.6, 0, 1.2], ['cherry_small', 3.4, 4.3], ['cherry_small', 1.4, 4.6], ['cherry_small', 6.2, -0.6],
+      ['cherry', 10.4, 6.9, 0, 1.1], ['mudpit', 3.7, 2.2, 0.4, 1.0], ['canopy', -0.2, -1.05, 0], ['canopy', 1.2, -1.05, 0],
+      ['stonewall', 6.3, 1.4, 1.5708], ['stonewall', 6.3, 2.0, 1.5708], ['flowers', 3.2, 1.0], ['flowers', 0.4, 2.3], ['flowers', 6.0, 5.0],
+    ],
+    theme: { edge: 0.12, forest: 0.7, small: 0.4, crowds: 3, tents: 1, hills: 0, lake: 0, nature: 1.35, hilly: 0.7, pines: true, tires: 0.3, walls: 0.25, cherry: 0.3 },
+  },
 ];
 
 export const mapById = (id) => MAPS.find((m) => m.id === id) || null;
@@ -133,7 +151,7 @@ export function mapLayout(id) {
   const props = [];
   const r1 = (v) => Math.round(v * 10) / 10;
   const add = (kind, x, z, s = 1) => { if (props.length < 790) props.push([kind, r1(x), r1(z), r1(rng.range(0, 6.28)), Math.round(s * 100) / 100]); };
-  const big = (x, z, s0 = 0.9, s1 = 1.2) => add('bigtree', x, z, rng.range(s0, s1));
+  const big = (x, z, s0 = 0.9, s1 = 1.2) => add(T.cherry && rng.chance(T.cherry) ? 'cherry' : 'bigtree', x, z, rng.range(s0, s1));
   const smallTree = (x, z) => add(T.pines && rng.chance(0.75) ? 'pine' : T.rocks ? 'tree' : rng.chance(0.5) ? 'tree' : 'pine', x, z, rng.range(0.85, 1.3));
 
   // Zeltplätze innen neben der Strecke
@@ -191,6 +209,10 @@ export function mapLayout(id) {
           const s2 = -side * 0.9;
           big(cx + dx * (off - 1) + dz * s2, cz + dz * (off - 1) - dx * s2);
         }
+      } else if (T.walls && rng.chance(T.walls)) {
+        // lange Steinmauer an der Bande
+        const [dx, dz] = rng.pick(roads);
+        for (let q = -1; q <= 1; q++) props.length < 790 && props.push(['stonewall', r1(cx + dx * 3.7 + dz * q * 4.1), r1(cz + dz * 3.7 - dx * q * 4.1), r1(Math.atan2(dx, dz)), 1]);
       } else if (T.tires && rng.chance(T.tires)) {
         // Reifenstapel als Wand an der Bande
         const [dx, dz] = rng.pick(roads);
@@ -218,6 +240,7 @@ export function mapLayout(id) {
     const [i, j] = far[rng.int(0, far.length - 1)];
     hills.push([i * TILE, j * TILE, rng.range(18, 32), rng.range(5, 11)]);
   }
+  for (const hl of M.hills || []) hills.push(hl.slice());
   for (let h = 0; h < (T.lake || 0) && far.length; h++) {
     const [i, j] = far[rng.int(0, far.length - 1)];
     hills.push([i * TILE, j * TILE, rng.range(20, 28), -12]);
@@ -236,10 +259,13 @@ export function mapLayout(id) {
     surf = new Array(cells.length).fill(0);
     for (const [a, b, sv] of M.surf) for (let k = a; k <= b; k++) surf[k] = sv;
   }
+  // fest gesetzte Objekte (Kachel-Koordinaten)
+  for (const [kind, i, j, rot = 0, sc = 1] of M.props || []) props.unshift([kind, r1(i * TILE), r1(j * TILE), rot, sc]);
   const L = sanitizeLayout({
     name: M.name, cells, lift, surf,
     bumps: M.bumps || [], ramps: (M.ramps || []).map((k) => [k]), pads: M.pads || [],
     deco, props, hills, nature: T.nature, hilly: T.hilly,
+    cliffs: !!M.cliffs, rail: M.rail || null, coastA: M.coast,
   });
   if (L) { L.mapId = M.id; L.alley = 0; }
   cache.set(id, L);
