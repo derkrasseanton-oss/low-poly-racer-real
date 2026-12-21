@@ -2,6 +2,46 @@ import { CONFIG } from './config.js';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+// PeerJS verwirft JSON-Nachrichten ab ca. 16 KB ohne Fehlermeldung. Große Nachrichten
+// (Strecke beim Rennstart, Lobby mit eigener Strecke) werden deshalb in Stücke geteilt.
+const PART = 5000;            // Zeichen pro Stück (höchstens ~15 KB auch mit Umlauten)
+const MAX_PARTS = 400;
+let partSeq = 1;
+
+function pieces(msg) {
+  const s = JSON.stringify(msg);
+  if (s.length <= PART) return [msg];
+  const id = partSeq++, n = Math.ceil(s.length / PART), out = [];
+  for (let i = 0; i < n; i++) out.push({ t: '~p', id, i, n, d: s.slice(i * PART, (i + 1) * PART) });
+  return out;
+}
+
+function sendOn(conn, msg) {
+  if (!conn || !conn.open) return;
+  for (const m of pieces(msg)) conn.send(m);
+}
+
+/** setzt Stücke wieder zusammen; gibt die fertige Nachricht oder null zurück */
+function assembler() {
+  const open = new Map();
+  return (msg) => {
+    if (msg.t !== '~p') return msg;
+    const { id, i, n, d } = msg;
+    if (!Number.isInteger(n) || n < 1 || n > MAX_PARTS || !Number.isInteger(i) || i < 0 || i >= n || typeof d !== 'string') return null;
+    let e = open.get(id);
+    if (!e) {
+      if (open.size > 8) open.delete(open.keys().next().value);
+      e = { n, got: 0, parts: new Array(n) };
+      open.set(id, e);
+    }
+    if (e.n !== n || e.parts[i] != null) return null;
+    e.parts[i] = d; e.got++;
+    if (e.got < n) return null;
+    open.delete(id);
+    try { return JSON.parse(e.parts.join('')); } catch { return null; }
+  };
+}
+
 function randomCode(n = 5) {
   let s = '';
   const a = new Uint32Array(n);
@@ -99,11 +139,12 @@ export class Net {
       }
       const id = this.nextId++;
       this.conns.set(id, conn);
-      conn.on('data', (msg) => { if (msg && typeof msg === 'object') this.emit('message', msg, id); });
+      const join = assembler();
+      conn.on('data', (raw) => { const msg = raw && typeof raw === 'object' ? join(raw) : null; if (msg && typeof msg === 'object') this.emit('message', msg, id); });
       conn.on('close', () => {
         if (this.conns.get(id) === conn) { this.conns.delete(id); this.emit('leave', id); }
       });
-      conn.on('error', () => {});
+      conn.on('error', (e) => console.warn('Verbindung zu Spieler', id, e && e.type, e && e.message));
       this.emit('join', id);
     });
   }
@@ -123,9 +164,10 @@ export class Net {
           this.peer = peer; this.hostConn = conn; this.isHost = false; this.code = code.toUpperCase();
           resolve();
         });
-        conn.on('data', (msg) => { if (msg && typeof msg === 'object') this.emit('message', msg, 0); });
+        const join = assembler();
+        conn.on('data', (raw) => { const msg = raw && typeof raw === 'object' ? join(raw) : null; if (msg && typeof msg === 'object') this.emit('message', msg, 0); });
         conn.on('close', () => { if (this.hostConn === conn) this.emit('hostLost'); });
-        conn.on('error', () => {});
+        conn.on('error', (e) => console.warn('Verbindung zum Host', e && e.type, e && e.message));
       });
       peer.on('error', (err) => {
         if (!done) fail(err);
@@ -135,9 +177,9 @@ export class Net {
     });
   }
 
-  send(msg) { if (this.hostConn && this.hostConn.open) this.hostConn.send(msg); }
-  sendTo(id, msg) { const c = this.conns.get(id); if (c && c.open) c.send(msg); }
-  broadcast(msg, except = -1) { for (const [id, c] of this.conns) if (id !== except && c.open) c.send(msg); }
+  send(msg) { sendOn(this.hostConn, msg); }
+  sendTo(id, msg) { sendOn(this.conns.get(id), msg); }
+  broadcast(msg, except = -1) { for (const [id, c] of this.conns) if (id !== except) sendOn(c, msg); }
 
   get active() { return !!this.peer && !this.peer.destroyed; }
 

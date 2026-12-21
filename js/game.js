@@ -193,14 +193,19 @@ export class Game {
   }
 
   // ------------------------------------------------------------ Welt + Autos
+  /** baut eine Welt; gibt false zurück, wenn inzwischen ein neuerer Ladevorgang gestartet wurde */
   async loadWorld(settings, layout, text) {
+    const seq = this.loadSeq = (this.loadSeq || 0) + 1;
     this.ui.showLoading(text || 'Strecke wird gebaut …');
     await nextFrame();
+    if (seq !== this.loadSeq) return false;
     this.clearCars();
     if (this.world) { this.world.dispose(); this.world = null; }
     this.applyRendererQuality();
     const world = new World(this.renderer, { settings, layout, quality: this.quality, msaa: this.msaa });
-    await world.build((p) => this.ui.setLoading(0.05 + p * 0.85));
+    await world.build((p) => { if (seq === this.loadSeq) this.ui.setLoading(0.05 + p * 0.85); });
+    if (seq !== this.loadSeq) { world.dispose(); return false; }   // überholt (z. B. Rennstart während der Menü-Hintergrund lädt)
+    if (this.world) { this.world.dispose(); }
     this.world = world;
     this.ui.setMinimapTrack(world.track);
     this.screenfx.setWeather(world, this.quality);
@@ -213,9 +218,11 @@ export class Game {
         await Promise.race([this.renderer.compileAsync(world.scene, this.camera), new Promise((r) => setTimeout(r, 5000))]);
       }
     } catch { /* egal */ }
+    if (seq !== this.loadSeq) return false;
     this.ui.setLoading(1);
     this.ui.hideLoading();
     this.rig.snap();
+    return true;
   }
 
   clearCars() {
@@ -301,7 +308,7 @@ export class Game {
     if (s.biome === 'winter') s.weather = wr < 0.35 ? 'snow' : wr < 0.5 ? 'blizzard' : 'clear';
     else s.weather = wr < 0.62 ? 'clear' : wr < 0.74 ? 'rain' : wr < 0.84 ? 'storm' : wr < 0.92 ? 'fog' : 'clear';
     const layout = generateLayout(s.seed);
-    await this.loadWorld(s, layout, 'Welt wird erzeugt …');
+    if (!(await this.loadWorld(s, layout, 'Welt wird erzeugt …'))) return;
     this.laps = 999;
     this.damageMode = 0;
     this.raceTime = 0;
@@ -367,7 +374,7 @@ export class Game {
     this.lastSolo = { ...r };
     this.ui.hideMenu();
     const layout = this.layoutFor(r);
-    await this.loadWorld(r, layout, 'Strecke wird gebaut …');
+    if (!(await this.loadWorld(r, layout, 'Strecke wird gebaut …'))) return;
     this.spawnSolo();
     this.beginCountdown();
   }
@@ -572,7 +579,7 @@ export class Game {
     this.damageMode = r.damage ?? 1;
     this.lastSolo = r;
     this.state = 'loading';
-    await this.loadWorld(r, layout, 'Teststrecke wird gebaut …');
+    if (!(await this.loadWorld(r, layout, 'Teststrecke wird gebaut …'))) return;
     if (!this.testing) return;
     this.spawnSolo();
     this.beginCountdown();
@@ -854,7 +861,10 @@ export class Game {
         this.mpRows = null;
         const lay = m.layout && m.layout.custom ? sanitizeLayout(m.layout) : m.layout;
         if (!lay || !Array.isArray(lay.cells)) { this.ui.toast('Die Strecke des Hosts ist ungültig.', 4000); return; }
-        await this.startMpRace(m.settings, lay, m.grid);
+        let ok = false;
+        try { ok = await this.startMpRace(m.settings, lay, m.grid); } catch (e) { console.error(e); }
+        if (m.raceId !== this.raceId) break;          // inzwischen schon ein neues Rennen
+        if (!ok) { this.ui.hideLoading(); this.ui.toast('Die Strecke konnte nicht geladen werden.', 4500); this.ui.showLobby(); break; }
         this.net.send({ t: 'loaded', raceId: m.raceId });
         if (this.goPending) this.beginCountdown();
         break;
@@ -903,7 +913,7 @@ export class Game {
     this.ui.hideResults();
     this.results = new Map();
     this.mpEnded = false;
-    await this.loadWorld(r, layout, 'Strecke wird gebaut …');
+    if (!(await this.loadWorld(r, layout, 'Strecke wird gebaut …'))) return false;
     const host = this.net.isHost;
     const es = entries.map((e) => ({ ...e, kind: e.id === this.myId ? 'local' : (e.id >= 100 && host ? 'bot' : 'remote') }));
     this.spawnCars(es);
@@ -913,6 +923,7 @@ export class Game {
     this.input.setTouchEnabled(this.touch);
     this.screenfx.show(true);
     this.ui.flash('Warte auf alle Spieler …', '', 20000);
+    return true;
   }
 
   leaveRoom(silent) {
