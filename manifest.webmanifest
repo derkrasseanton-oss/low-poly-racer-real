@@ -1,7 +1,7 @@
 {
   "name": "Low Poly Racer",
   "short_name": "Racer",
-  "description": "3D-Rennspiel mit realistischer Landschaft und Low-Poly-Autos",
+  "description": "3D racing game with realistic scenery and low-poly cars",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

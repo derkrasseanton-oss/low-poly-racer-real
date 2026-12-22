@@ -4,9 +4,9 @@ import { angleDiff, clamp, damp, lerp } from './util.js';
 // "Kenney" = feste Schrägansicht wie im Starter Kit (zoomt mit der Geschwindigkeit heraus)
 export const CAM_MODES = [
   { name: 'Kenney', iso: true, dist: 21, distMax: 30, fov: 42 },
-  { name: 'Verfolger', dist: 12.5, height: 9.5, ahead: 5, fov: 54 },
-  { name: 'Hoch', dist: 20, height: 25, ahead: 4, fov: 46 },
-  { name: 'Nah', dist: 6.6, height: 3.2, ahead: 7, fov: 64 },
+  { name: 'Chase', dist: 12.5, height: 9.5, ahead: 5, fov: 54 },
+  { name: 'High', dist: 20, height: 25, ahead: 4, fov: 46 },
+  { name: 'Close', dist: 6.6, height: 3.2, ahead: 7, fov: 64 },
 ];
 
 // Blickrichtung des Kits (View-Knoten in main.tscn): von +X/+Z schräg von oben (35°)

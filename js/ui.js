@@ -19,7 +19,7 @@ function seg(el, options, value, onChange, disabled = false) {
 }
 
 function stepper(el, value, min, max, onChange, disabled = false) {
-  el.innerHTML = `<button type="button" data-d="-1"${disabled ? ' disabled' : ''} aria-label="weniger">−</button><span>${value}</span><button type="button" data-d="1"${disabled ? ' disabled' : ''} aria-label="mehr">+</button>`;
+  el.innerHTML = `<button type="button" data-d="-1"${disabled ? ' disabled' : ''} aria-label="less">−</button><span>${value}</span><button type="button" data-d="1"${disabled ? ' disabled' : ''} aria-label="more">+</button>`;
   let v = value;
   el.onclick = (e) => {
     const b = e.target.closest('button');
@@ -99,7 +99,7 @@ export class UI {
     const name = $('in-name');
     name.value = g.settings.name;
     name.addEventListener('input', () => {
-      g.settings.name = name.value.replace(/[<>]/g, '').slice(0, 14) || 'Spieler';
+      g.settings.name = name.value.replace(/[<>]/g, '').slice(0, 14) || 'Player';
       g.saveSettings();
       g.onCarChanged();
     });
@@ -109,7 +109,7 @@ export class UI {
     this.startTips();
     $('btn-solo-start').addEventListener('click', () => {
       const r = g.settings.race;
-      if (r.track === 'custom' && !(r.custom && r.custom.layout)) { this.toast('Du hast noch keine eigene Strecke. Baue eine im Strecken-Editor oder wähle eine fertige Strecke.', 4000); return; }
+      if (r.track === 'custom' && !(r.custom && r.custom.layout)) { this.toast('You don\'t have a custom track yet. Build one in the Track Editor or pick a ready-made track.', 4000); return; }
       g.audio.unlock(); g.startSolo();
     });
     $('btn-editor').addEventListener('click', () => { g.audio.unlock(); g.openEditor(); });
@@ -142,7 +142,7 @@ export class UI {
       this.renderThumbs(true);
     };
     const sw = $('car-colors');
-    sw.innerHTML = CAR_COLORS.map((c) => `<button type="button" class="sw${c === g.settings.carColor ? ' on' : ''}" data-c="${c}" style="--c:${c}" aria-label="Farbe ${c}"></button>`).join('');
+    sw.innerHTML = CAR_COLORS.map((c) => `<button type="button" class="sw${c === g.settings.carColor ? ' on' : ''}" data-c="${c}" style="--c:${c}" aria-label="Color ${c}"></button>`).join('');
     sw.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -164,8 +164,8 @@ export class UI {
     };
     const swatches = (el, cur, set) => {
       const custom = !CAR_COLORS.includes(cur);
-      el.innerHTML = CAR_COLORS.map((c) => `<button type="button" class="sw${c === cur ? ' on' : ''}" data-c="${c}" style="--c:${c}" aria-label="Farbe ${c}"></button>`).join('')
-        + `<label class="sw sw-pick${custom ? ' on' : ''}" style="--c:${custom ? cur : '#888'}" title="Eigene Farbe"><input type="color" value="${cur}" aria-label="Eigene Farbe"></label>`;
+      el.innerHTML = CAR_COLORS.map((c) => `<button type="button" class="sw${c === cur ? ' on' : ''}" data-c="${c}" style="--c:${c}" aria-label="Color ${c}"></button>`).join('')
+        + `<label class="sw sw-pick${custom ? ' on' : ''}" style="--c:${custom ? cur : '#888'}" title="Custom color"><input type="color" value="${cur}" aria-label="Custom color"></label>`;
       el.onclick = (e) => {
         const b = e.target.closest('button');
         if (!b) return;
@@ -221,10 +221,10 @@ export class UI {
       return hi > lo ? 0.38 + 0.62 * (v - lo) / (hi - lo) : 0.7;
     };
     const stats = [
-      ['Tempo', norm('maxSpeed', t.maxSpeed)],
-      ['Beschleunigung', norm('accel', t.accel * t.push) ],
+      ['Speed', norm('maxSpeed', t.maxSpeed)],
+      ['Acceleration', norm('accel', t.accel * t.push) ],
       ['Grip', norm('grip', t.grip)],
-      ['Wendigkeit', norm('yaw', t.yaw)],
+      ['Handling', norm('yaw', t.yaw)],
     ];
     // Beschleunigung: accel*push normieren
     const ap = all.map((c) => c.accel * c.push);
@@ -245,14 +245,14 @@ export class UI {
 
   startTips() {
     const tips = [
-      'Lange Drifts laden die Leiste auf. Lässt du los, gibt es einen Boost.',
-      'Orange Pfeilfelder geben Boost, Bodenwellen bremsen dich.',
-      'Schlamm und Sand haben weniger Grip: früher bremsen!',
-      'Wasserdurchfahrten bremsen stark, waschen das Auto aber wieder sauber.',
-      'Mit C wechselst du die Kamera, mit R kommst du zurück auf die Strecke.',
-      'Im Strecken-Editor baust du eigene Kurse und testest sie sofort.',
-      'Auf Grafik „Hoch“ spiegeln sich Pfützen und das Laub wirbelt auf.',
-      'Multiplayer: Raum erstellen und den Code an Freunde schicken.',
+      'Long drifts fill the bar. Let go to get a boost.',
+      'Orange arrow pads give a boost, speed bumps slow you down.',
+      'Mud and sand have less grip: brake earlier!',
+      'Water crossings slow you down a lot, but they wash your car clean.',
+      'Press C to switch the camera and R to get back on the track.',
+      'Build your own circuits in the Track Editor and test them right away.',
+      'On “High” graphics, puddles reflect the world and leaves swirl up.',
+      'Multiplayer: create a room and send the code to your friends.',
     ];
     const el = $('menu-tip-text');
     if (!el) return;
@@ -296,25 +296,25 @@ export class UI {
     const dis = readOnly ? 'disabled' : '';
     const inMp = !!(this.game.net && this.game.net.active);
     el.innerHTML = `
-      <div class="field"><label>Strecke</label>
+      <div class="field"><label>Track</label>
         <div class="seg" data-k="tmode"></div>
         <div class="trk-pane" data-pane="map"><div class="map-grid"></div></div>
-        <div class="trk-pane" data-pane="seed"><div class="seed"><input type="number" inputmode="numeric" min="0" max="99999" data-k="seed" ${dis} aria-label="Strecken-Nummer">
-          <button type="button" class="btn small" data-act="dice" ${dis}>Neu würfeln</button>
-          <button type="button" class="btn small" data-act="orig" ${dis} title="Original-Kurs aus Kenneys Starter Kit">Original</button>
+        <div class="trk-pane" data-pane="seed"><div class="seed"><input type="number" inputmode="numeric" min="0" max="99999" data-k="seed" ${dis} aria-label="Track number">
+          <button type="button" class="btn small" data-act="dice" ${dis}>Roll again</button>
+          <button type="button" class="btn small" data-act="orig" ${dis} title="Original circuit from Kenney's Starter Kit">Original</button>
           <canvas class="preview" width="216" height="144"></canvas></div></div>
-        <div class="trk-pane" data-pane="custom"><div class="trk-row"><select class="trk-sel" data-k="track" ${dis} aria-label="Eigene Strecke wählen"></select>
-          <button type="button" class="btn small" data-act="edit" ${dis}>Bearbeiten</button></div>
+        <div class="trk-pane" data-pane="custom"><div class="trk-row"><select class="trk-sel" data-k="track" ${dis} aria-label="Choose a custom track"></select>
+          <button type="button" class="btn small" data-act="edit" ${dis}>Edit</button></div>
           <div class="seed"><canvas class="preview" width="216" height="144"></canvas></div></div>
         <p class="hint small" data-k="tname"></p>
       </div>
-      <div class="field"><label>Welt</label><div class="seg wrap" data-k="biome"></div></div>
-      <div class="field"><label>Tageszeit</label><div class="seg" data-k="time"></div></div>
-      <div class="field"><label>Wetter</label><div class="seg wrap" data-k="weather"></div></div>
-      <div class="field"><label>Schaden</label><div class="seg wrap" data-k="damage"></div></div>
+      <div class="field"><label>World</label><div class="seg wrap" data-k="biome"></div></div>
+      <div class="field"><label>Time of day</label><div class="seg" data-k="time"></div></div>
+      <div class="field"><label>Weather</label><div class="seg wrap" data-k="weather"></div></div>
+      <div class="field"><label>Damage</label><div class="seg wrap" data-k="damage"></div></div>
       <div class="field two">
-        <div><label>Runden</label><div class="stepper" data-k="laps"></div></div>
-        <div><label>KI-Gegner</label><div class="stepper" data-k="bots"></div></div>
+        <div><label>Laps</label><div class="stepper" data-k="laps"></div></div>
+        <div><label>AI opponents</label><div class="stepper" data-k="bots"></div></div>
       </div>`;
     const fire = () => onChange({ ...r });
     const rerender = () => this.renderRaceForm(el, r, onChange, readOnly);
@@ -328,11 +328,11 @@ export class UI {
     }, readOnly);
     seg(q('time'), Object.entries(TIMES).map(([v, t]) => ({ v, label: t.label })), r.time, (v) => { r.time = v; fire(); }, readOnly);
     seg(q('weather'), Object.entries(WEATHERS).map(([v, t]) => ({ v, label: t.label })), r.weather, (v) => { r.weather = v; fire(); }, readOnly);
-    seg(q('damage'), [{ v: 0, label: 'Aus' }, { v: 1, label: 'Sichtbar' }, { v: 2, label: 'Sichtbar + langsamer' }], r.damage ?? 1, (v) => { r.damage = Number(v); fire(); }, readOnly);
+    seg(q('damage'), [{ v: 0, label: 'Off' }, { v: 1, label: 'Visible' }, { v: 2, label: 'Visible + slower' }], r.damage ?? 1, (v) => { r.damage = Number(v); fire(); }, readOnly);
     stepper(q('laps'), r.laps, 1, 20, (v) => { r.laps = v; fire(); }, readOnly);
     stepper(q('bots'), r.bots, 0, 7, (v) => { r.bots = v; fire(); }, readOnly);
     const tname = q('tname');
-    const facts = (info) => (info ? `${info.tiles} Kacheln · ${info.corners} Kurven · ${Math.round(info.length * CONFIG.SPEED_KMH / 3.6)} m` : '');
+    const facts = (info) => (info ? `${info.tiles} tiles · ${info.corners} corners · ${Math.round(info.length * CONFIG.SPEED_KMH / 3.6)} m` : '');
     const saved = readOnly ? [] : loadSavedTracks();
     const firstSaved = () => {
       for (const t of saved) { const res = dataToLayout(t.data); if (res.layout) return { t, layout: res.layout }; }
@@ -340,7 +340,7 @@ export class UI {
     };
     const applyWorld = (w) => { if (w && BIOMES[w.biome]) { r.biome = w.biome; r.time = TIMES[w.time] ? w.time : r.time; r.weather = WEATHERS[w.weather] ? w.weather : r.weather; } };
     // Art der Strecke
-    seg(q('tmode'), [{ v: 'map', label: 'Fertige Strecken' }, { v: 'seed', label: 'Zufall' }, { v: 'custom', label: 'Eigene' }], r.track, (v) => {
+    seg(q('tmode'), [{ v: 'map', label: 'Ready-made' }, { v: 'seed', label: 'Random' }, { v: 'custom', label: 'Custom' }], r.track, (v) => {
       r.track = v;
       if (v === 'map') { if (!mapById(r.map)) r.map = MAPS[0].id; applyWorld(mapById(r.map).world); }
       if (v === 'custom' && !r.custom) {
@@ -355,7 +355,7 @@ export class UI {
     if (r.track === 'map') {
       const grid = el.querySelector('.map-grid');
       grid.innerHTML = MAPS.map((m) => `<button type="button" class="map-b${m.id === r.map ? ' on' : ''}" data-map="${m.id}" ${dis}>
-        <canvas width="192" height="120"></canvas><b>${escapeHTML(m.name)}</b><small>${escapeHTML(BIOMES[m.world.biome].label)} · ${escapeHTML(WEATHERS[m.world.weather].label)}${m.world.time === 'night' ? ' · Nacht' : m.world.time === 'sunset' ? ' · Abend' : ''}</small></button>`).join('');
+        <canvas width="192" height="120"></canvas><b>${escapeHTML(m.name)}</b><small>${escapeHTML(BIOMES[m.world.biome].label)} · ${escapeHTML(WEATHERS[m.world.weather].label)}${m.world.time === 'night' ? ' · Night' : m.world.time === 'sunset' ? ' · Evening' : ''}</small></button>`).join('');
       grid.querySelectorAll('.map-b').forEach((b) => {
         const L = mapLayout(b.dataset.map);
         if (L) { try { drawLayoutPreview(b.querySelector('canvas').getContext('2d'), L, 192, 120); } catch { /* egal */ } }
@@ -376,7 +376,7 @@ export class UI {
       const cv = el.querySelector('[data-pane="seed"] canvas.preview');
       const drawPrev = () => {
         const info = this.drawPreview(cv, r.seed);
-        tname.textContent = r.seed === 0 ? 'Original-Kurs aus Kenneys Starter Kit' : `Zufallsstrecke Nr. ${r.seed} · ${facts(info)}`;
+        tname.textContent = r.seed === 0 ? 'Original circuit from Kenney\'s Starter Kit' : `Random track no. ${r.seed} · ${facts(info)}`;
       };
       seedIn.addEventListener('change', () => {
         r.seed = Math.max(0, Math.min(99999, Math.floor(Number(seedIn.value) || 0)));
@@ -404,22 +404,22 @@ export class UI {
       const sel = q('track');
       const opts = saved.map((t) => ({ v: t.id, label: `★ ${t.name}` }));
       if (r.custom && !opts.some((o) => o.v === r.custom.id)) opts.unshift({ v: r.custom.id || 'x', label: `★ ${r.custom.name}` });
-      if (!opts.length) opts.push({ v: '', label: 'Noch keine eigenen Strecken' });
+      if (!opts.length) opts.push({ v: '', label: 'No custom tracks yet' });
       sel.innerHTML = opts.map((o) => `<option value="${escapeHTML(o.v)}">${escapeHTML(o.label)}</option>`).join('');
       sel.value = r.custom ? (r.custom.id || 'x') : '';
       const editB = el.querySelector('[data-act="edit"]');
-      editB.textContent = r.custom ? 'Bearbeiten' : 'Editor öffnen';
+      editB.textContent = r.custom ? 'Edit' : 'Open editor';
       if (inMp) editB.style.display = 'none';
       const cv = el.querySelector('[data-pane="custom"] canvas.preview');
       const cl = r.custom ? sanitizeLayout(r.custom.layout) : null;
       const info = cl ? this.drawPreview(cv, cl) : null;
       cv.style.display = cl ? '' : 'none';
-      tname.textContent = cl ? `„${r.custom.name}“ · ${facts(info)}` : 'Baue im Strecken-Editor eine Strecke und speichere sie, dann kannst du sie hier wählen.';
+      tname.textContent = cl ? `“${r.custom.name}” · ${facts(info)}` : 'Build a track in the Track Editor and save it, then you can choose it here.';
       sel.addEventListener('change', () => {
         if (!sel.value) return;
         const t = loadSavedTracks().find((x) => x.id === sel.value);
         const res = t && dataToLayout(t.data);
-        if (!res || !res.layout) { this.toast(res && res.error ? res.error : 'Diese Strecke ist nicht fertig.', 3500); sel.value = r.custom ? r.custom.id : ''; return; }
+        if (!res || !res.layout) { this.toast(res && res.error ? res.error : 'This track isn\'t finished.', 3500); sel.value = r.custom ? r.custom.id : ''; return; }
         r.custom = { id: t.id, name: t.name, layout: res.layout };
         applyWorld(t.data.world);
         fire();
@@ -459,17 +459,17 @@ export class UI {
     const g = this.game, s = g.settings;
     seg($('set-quality'), [{ v: 'auto', label: 'Auto' }, ...Object.entries(QUALITY).map(([v, q]) => ({ v, label: q.label }))], s.quality, (v) => { s.quality = v; g.saveSettings(); g.applyQuality(); });
     seg($('set-camera'), CAM_MODES.map((m, i) => ({ v: i, label: m.name })), s.cam, (v) => { s.cam = Number(v); g.saveSettings(); g.rig.mode = s.cam; });
-    seg($('set-sound'), [{ v: 'on', label: 'An' }, { v: 'off', label: 'Aus' }], s.sound ? 'on' : 'off', (v) => { s.sound = v === 'on'; g.saveSettings(); g.audio.setEnabled(s.sound); });
+    seg($('set-sound'), [{ v: 'on', label: 'On' }, { v: 'off', label: 'Off' }], s.sound ? 'on' : 'off', (v) => { s.sound = v === 'on'; g.saveSettings(); g.audio.setEnabled(s.sound); });
     const vol = $('set-volume');
     vol.value = Math.round(s.volume * 100);
     vol.oninput = () => { s.volume = vol.value / 100; g.saveSettings(); g.audio.setVolume(s.volume); };
-    seg($('set-layout'), [{ v: 'stick', label: 'Joystick' }, { v: 'buttons', label: 'Pfeiltasten' }, { v: 'slider', label: 'Schieberegler' }], s.touchLayout || 'stick', (v) => { s.touchLayout = v; g.saveSettings(); g.applyControlSettings(); });
-    seg($('set-autogas'), [{ v: 'on', label: 'An' }, { v: 'off', label: 'Aus' }], s.autoGas !== false ? 'on' : 'off', (v) => { s.autoGas = v === 'on'; g.saveSettings(); g.applyControlSettings(); });
+    seg($('set-layout'), [{ v: 'stick', label: 'Joystick' }, { v: 'buttons', label: 'Arrow buttons' }, { v: 'slider', label: 'Slider' }], s.touchLayout || 'stick', (v) => { s.touchLayout = v; g.saveSettings(); g.applyControlSettings(); });
+    seg($('set-autogas'), [{ v: 'on', label: 'On' }, { v: 'off', label: 'Off' }], s.autoGas !== false ? 'on' : 'off', (v) => { s.autoGas = v === 'on'; g.saveSettings(); g.applyControlSettings(); });
     const assistOn = s.assist == null ? g.touch : !!s.assist;
-    seg($('set-assist'), [{ v: 'on', label: 'An' }, { v: 'off', label: 'Aus' }], assistOn ? 'on' : 'off', (v) => { s.assist = v === 'on'; g.saveSettings(); g.applyControlSettings(); });
-    seg($('set-vibrate'), [{ v: 'on', label: 'An' }, { v: 'off', label: 'Aus' }], s.vibrate !== false ? 'on' : 'off', (v) => { s.vibrate = v === 'on'; g.saveSettings(); if (s.vibrate) g.vibrate(30); });
-    seg($('set-screenfx'), [{ v: 'on', label: 'An' }, { v: 'off', label: 'Aus' }], s.screenfx !== false ? 'on' : 'off', (v) => { s.screenfx = v === 'on'; g.saveSettings(); g.screenfx.setEnabled(s.screenfx); });
-    seg($('set-labels'), [{ v: 'on', label: 'An' }, { v: 'off', label: 'Aus' }], s.labels ? 'on' : 'off', (v) => { s.labels = v === 'on'; g.saveSettings(); g.applyLabels(); });
+    seg($('set-assist'), [{ v: 'on', label: 'On' }, { v: 'off', label: 'Off' }], assistOn ? 'on' : 'off', (v) => { s.assist = v === 'on'; g.saveSettings(); g.applyControlSettings(); });
+    seg($('set-vibrate'), [{ v: 'on', label: 'On' }, { v: 'off', label: 'Off' }], s.vibrate !== false ? 'on' : 'off', (v) => { s.vibrate = v === 'on'; g.saveSettings(); if (s.vibrate) g.vibrate(30); });
+    seg($('set-screenfx'), [{ v: 'on', label: 'On' }, { v: 'off', label: 'Off' }], s.screenfx !== false ? 'on' : 'off', (v) => { s.screenfx = v === 'on'; g.saveSettings(); g.screenfx.setEnabled(s.screenfx); });
+    seg($('set-labels'), [{ v: 'on', label: 'On' }, { v: 'off', label: 'Off' }], s.labels ? 'on' : 'off', (v) => { s.labels = v === 'on'; g.saveSettings(); g.applyLabels(); });
   }
 
   // ------------------------------------------------------------ Lobby
@@ -485,13 +485,13 @@ export class UI {
     const me = g.myId;
     $('lobby-players').innerHTML = L.players.map((p) => `
       <li><i style="background:${escapeHTML(p.color)}"></i><span>${escapeHTML(p.name)}</span>
-      <em>${p.id === 0 ? 'Host' : ''}${p.id === me ? (p.id === 0 ? ' · Du' : 'Du') : ''}</em><small>${escapeHTML((CAR_TYPES[p.type] || CAR_TYPES.pickup).label)}</small></li>`).join('');
+      <em>${p.id === 0 ? 'Host' : ''}${p.id === me ? (p.id === 0 ? ' · You' : 'You') : ''}</em><small>${escapeHTML((CAR_TYPES[p.type] || CAR_TYPES.pickup).label)}</small></li>`).join('');
     const host = g.net.isHost;
     this.renderRaceForm($('lobby-form'), L.settings, (r) => g.hostSetSettings(r), !host);
     $('btn-lobby-start').style.display = host ? '' : 'none';
     $('lobby-status').textContent = host
-      ? `${L.players.length} Spieler im Raum. Teile den Code oder Link mit deinen Freunden.`
-      : (L.state === 'racing' ? 'Rennen läuft gerade – du bist beim nächsten Rennen dabei.' : 'Warte auf den Host …');
+      ? `${L.players.length} ${L.players.length === 1 ? 'player' : 'players'} in the room. Share the code or link with your friends.`
+      : (L.state === 'racing' ? 'A race is in progress – you\'ll join the next one.' : 'Waiting for the host …');
   }
 
   inviteLink() {
@@ -504,14 +504,14 @@ export class UI {
 
   copyInvite() {
     const link = this.inviteLink();
-    const done = () => this.toast('Link kopiert!');
+    const done = () => this.toast('Link copied!');
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, () => this.toast(link, 6000));
     else this.toast(link, 6000);
   }
 
   shareInvite() {
     const link = this.inviteLink();
-    navigator.share({ title: 'Low Poly Racer', text: `Fahr mit mir! Raum-Code: ${this.game.net.code}`, url: link }).catch(() => {});
+    navigator.share({ title: 'Low Poly Racer', text: `Race with me! Room code: ${this.game.net.code}`, url: link }).catch(() => {});
   }
 
   // ------------------------------------------------------------ Overlays
@@ -540,22 +540,22 @@ export class UI {
     $('pause').classList.add('show');
     $('btn-pause-editor').style.display = editor ? '' : 'none';
     $('btn-restart').style.display = mp ? 'none' : '';
-    $('pause-note').textContent = mp ? 'Im Multiplayer läuft das Rennen weiter.' : '';
+    $('pause-note').textContent = mp ? 'In multiplayer the race keeps running.' : '';
     this.updatePauseButtons();
   }
   hidePause() { $('pause').classList.remove('show'); }
   updatePauseButtons() {
-    $('btn-sound-toggle').textContent = this.game.settings.sound ? 'Sound aus' : 'Sound an';
-    $('btn-cam').textContent = `Kamera: ${CAM_MODES[this.game.rig.mode].name}`;
+    $('btn-sound-toggle').textContent = this.game.settings.sound ? 'Sound off' : 'Sound on';
+    $('btn-cam').textContent = `Camera: ${CAM_MODES[this.game.rig.mode].name}`;
     const g = this.game;
-    $('btn-autogas').textContent = `Auto-Gas: ${g.settings.autoGas !== false ? 'an' : 'aus'}`;
-    $('btn-assist').textContent = `Lenkhilfe: ${g.input.assist ? 'an' : 'aus'}`;
-    $('btn-layout').textContent = `Steuerung: ${{ slider: 'Schieberegler', buttons: 'Pfeiltasten' }[g.settings.touchLayout] || 'Joystick'}`;
+    $('btn-autogas').textContent = `Auto throttle: ${g.settings.autoGas !== false ? 'on' : 'off'}`;
+    $('btn-assist').textContent = `Steering assist: ${g.input.assist ? 'on' : 'off'}`;
+    $('btn-layout').textContent = `Controls: ${{ slider: 'Slider', buttons: 'Arrow buttons' }[g.settings.touchLayout] || 'Joystick'}`;
   }
 
   showResults(rows, { title, status, again, mpClient, editor }) {
     $('btn-res-editor').style.display = editor ? '' : 'none';
-    $('res-title').textContent = title || 'Ergebnis';
+    $('res-title').textContent = title || 'Results';
     const me = this.game.myId;
     $('res-body').innerHTML = rows.map((r, i) => `
       <tr class="${r.id === me ? 'me' : ''}"><td>${i + 1}</td>
@@ -563,7 +563,7 @@ export class UI {
       <td>${r.time != null ? fmtTime(r.time) : (r.est != null ? `~${fmtTime(r.est)}` : '–')}</td>
       <td>${r.best != null && isFinite(r.best) ? fmtTime(r.best) : '–'}</td></tr>`).join('');
     $('res-status').textContent = status || '';
-    $('btn-again').textContent = again || 'Nochmal';
+    $('btn-again').textContent = again || 'Again';
     $('btn-again').style.display = mpClient ? 'none' : '';
     $('results').classList.add('show');
   }
@@ -577,7 +577,7 @@ export class UI {
     set('h-of', `/${d.of}`);
     set('h-lap', `${d.lap}/${d.laps}`);
     set('h-time', fmtTime(d.time));
-    set('h-best', d.best != null && isFinite(d.best) ? `Beste ${fmtTime(d.best)}` : '');
+    set('h-best', d.best != null && isFinite(d.best) ? `Best ${fmtTime(d.best)}` : '');
     set('h-speed', String(Math.round(d.speed)));
     const dw = `${Math.round(Math.min(1, d.drift) * 100)}%`;
     if (L.drift !== dw) { L.drift = dw; $('h-drift').style.width = dw; }

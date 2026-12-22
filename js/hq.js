@@ -44,7 +44,7 @@ float pcssShadow(sampler2D sm, vec2 size, vec2 uv, float z) {
   const a = s.indexOf('\tfloat getShadow( sampler2D shadowMap,');
   const b0 = s.indexOf('#if defined( SHADOWMAP_TYPE_PCF )', a);
   const b1 = s.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )', b0);
-  if (a < 0 || b0 < 0 || b1 < 0) { console.warn('PCSS: Shader-Baustein nicht gefunden'); return; }
+  if (a < 0 || b0 < 0 || b1 < 0) { console.warn('PCSS: shader chunk not found'); return; }
   s = s.slice(0, a) + fn + s.slice(a + '\tfloat getShadow( sampler2D shadowMap,'.length, b0)
     + '#if defined( SHADOWMAP_TYPE_PCF )\n\t\t\tshadow = pcssShadow( shadowMap, shadowMapSize, shadowCoord.xy, shadowCoord.z );\n\t\t'
     + s.slice(b1);

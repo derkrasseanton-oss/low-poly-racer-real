@@ -36,7 +36,7 @@ async function modelBuffer(name) {
   } catch { /* gesperrt oder nicht vorhanden -> eingebettete Daten */ }
   const D = await embedded();
   if (D && D.MODELS && D.MODELS[name]) return b64ToBuf(D.MODELS[name]);
-  throw new Error('Modell fehlt: ' + name);
+  throw new Error('Model missing: ' + name);
 }
 
 function loadTexture(url, srgb) {
@@ -45,7 +45,7 @@ function loadTexture(url, srgb) {
       if (srgb) t.colorSpace = THREE.SRGBColorSpace;
       t.userData.shared = true;
       resolve(t);
-    }, undefined, () => reject(new Error('Datei fehlt: ' + url)));
+    }, undefined, () => reject(new Error('File missing: ' + url)));
   });
 }
 
@@ -123,7 +123,7 @@ export async function loadKenney(onProgress) {
   await Promise.all(MODELS.map(async (name) => {
     const buf = await modelBuffer(name);
     await new Promise((resolve, reject) => loader.parse(buf, `${BASE}models/`, (g) => { scenes[name] = g.scene; tick(); resolve(); },
-      () => reject(new Error('Modell fehlt: ' + name))));
+      () => reject(new Error('Model missing: ' + name))));
   }));
   const colormap = await colormapP;
   colormap.flipY = false;
@@ -215,9 +215,9 @@ function cellLuma(col, row) {
 }
 
 // ------------------------------------------------------------ Lackierung & Schaden
-export const PATTERNS = ['Einfarbig', 'Rennstreifen', 'Seitenstreifen', 'Zweifarbig', 'Karo', 'Flammen'];
+export const PATTERNS = ['Solid', 'Racing stripes', 'Side stripe', 'Two-tone', 'Checkers', 'Flames'];
 export const FINISHES = [
-  { label: 'Glanz', r: 0.3, m: 0.08 }, { label: 'Metallic', r: 0.2, m: 0.6 }, { label: 'Matt', r: 0.8, m: 0.0 }, { label: 'Chrom', r: 0.06, m: 1.0 },
+  { label: 'Gloss', r: 0.3, m: 0.08 }, { label: 'Metallic', r: 0.2, m: 0.6 }, { label: 'Matte', r: 0.8, m: 0.0 }, { label: 'Chrome', r: 0.06, m: 1.0 },
 ];
 export const DEFAULT_LIVERY = { color2: '#ffffff', pattern: 1, finish: 0, number: 7 };
 const HEX = /^#[0-9a-f]{6}$/i;

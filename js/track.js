@@ -35,11 +35,11 @@ export function solveLift(tiles, levels) {
   }
   for (let k = 0; k < n; k++) {
     const e0 = edges[k], e1 = edges[(k + 1) % n];
-    if (e0 < 0 || e0 > MAX_LEVEL) return { edges, err: 'Höhe außerhalb des Bereichs.', errK: k };
-    if (tiles[k].type === 'C' && e0 !== e1) return { edges, err: 'Kurven können nicht ansteigen – zwischen zwei Höhen braucht es eine Gerade.', errK: k };
-    if (Math.abs(e0 - e1) > 1) return { edges, err: 'Zu steil: pro Gerade geht es nur eine Stufe hoch oder runter.', errK: k };
+    if (e0 < 0 || e0 > MAX_LEVEL) return { edges, err: 'Height out of range.', errK: k };
+    if (tiles[k].type === 'C' && e0 !== e1) return { edges, err: 'Corners cannot climb – you need a straight between two heights.', errK: k };
+    if (Math.abs(e0 - e1) > 1) return { edges, err: 'Too steep: each straight can only go one level up or down.', errK: k };
   }
-  for (const k of [n - 1, 0]) if (edges[k] !== edges[(k + 1) % n]) return { edges, err: 'Start/Ziel und die Kachel davor müssen flach sein.', errK: k };
+  for (const k of [n - 1, 0]) if (edges[k] !== edges[(k + 1) % n]) return { edges, err: 'The start/finish tile and the tile before it must be flat.', errK: k };
   return { edges, err: null };
 }
 
@@ -55,15 +55,15 @@ export function checkCrossings(tiles, edges) {
   const list = [];
   for (const [kk, ks] of byKey) {
     if (ks.length === 1) continue;
-    if (ks.length > 2) return { list, err: 'Eine Kachel darf höchstens zweimal befahren werden (unten und oben).', errK: ks[2] };
+    if (ks.length > 2) return { list, err: 'A tile can be driven at most twice (below and above).', errK: ks[2] };
     const [a, b] = ks, A = tiles[a], B = tiles[b];
-    if (A.type !== 'S' || B.type !== 'S') return { list, err: 'Kreuzungen gehen nur auf geraden Kacheln.', errK: b };
-    if (A.dout % 2 === B.dout % 2) return { list, err: 'Die Strecke darf sich nur quer kreuzen, nicht längs überlappen.', errK: b };
-    if (!edges) return { list, err: 'Für eine Kreuzung muss eine der beiden Fahrbahnen höher liegen (Brücke).', errK: b };
+    if (A.type !== 'S' || B.type !== 'S') return { list, err: 'Crossings only work on straight tiles.', errK: b };
+    if (A.dout % 2 === B.dout % 2) return { list, err: 'The track may only cross itself at a right angle, not overlap lengthwise.', errK: b };
+    if (!edges) return { list, err: 'For a crossing, one of the two roads must be higher (bridge).', errK: b };
     const ya = edges[a], yb = edges[b];
-    if (ya !== edges[(a + 1) % n] || yb !== edges[(b + 1) % n]) return { list, err: 'Brücke und Unterführung müssen flach sein (nicht auf einer Steigung).', errK: b };
-    if (Math.abs(ya - yb) < 1) return { list, err: 'An einer Kreuzung muss eine Fahrbahn mindestens eine Stufe höher liegen.', errK: b };
-    if (a === 0 || b === 0 || a === n - 1 || b === n - 1) return { list, err: 'Start/Ziel kann keine Kreuzung sein.', errK: b };
+    if (ya !== edges[(a + 1) % n] || yb !== edges[(b + 1) % n]) return { list, err: 'Bridge and underpass must be flat (not on a slope).', errK: b };
+    if (Math.abs(ya - yb) < 1) return { list, err: 'At a crossing, one road must be at least one level higher.', errK: b };
+    if (a === 0 || b === 0 || a === n - 1 || b === n - 1) return { list, err: 'The start/finish cannot be a crossing.', errK: b };
     list.push(ya < yb ? { key: kk, lo: a, hi: b } : { key: kk, lo: b, hi: a });
   }
   return { list, err: null };
@@ -352,7 +352,7 @@ export function sanitizeLayout(L) {
   const idx = (k) => Number.isInteger(k) && k >= 0 && k < n;
   const arr = (a, max) => (Array.isArray(a) ? a.slice(0, max) : []);
   const out = {
-    v: 2, seed: 0, custom: true, name: String(L.name || 'Eigene Strecke').replace(/[<>]/g, '').slice(0, 24),
+    v: 2, seed: 0, custom: true, name: String(L.name || 'Custom track').replace(/[<>]/g, '').slice(0, 24),
     cells,
     bumps: arr(L.bumps, 40).filter((b) => Array.isArray(b) && idx(b[0]) && tiles[b[0]].type === 'S').map((b) => [b[0], num(b[1], -2.6, 2.6)]),
     ramps: arr(L.ramps, 40).filter((b) => Array.isArray(b) && idx(b[0]) && tiles[b[0]].type === 'S' && b[0] !== 0).map((b) => [b[0]]),

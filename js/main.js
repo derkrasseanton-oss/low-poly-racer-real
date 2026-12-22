@@ -71,11 +71,11 @@ function showError(text) {
 
 window.addEventListener('error', (e) => {
   console.error(e.error || e.message);
-  if (!window.__lprBooted) showError(`Fehler beim Start: ${e.message}`);
+  if (!window.__lprBooted) showError(`Startup error: ${e.message}`);
 });
 window.addEventListener('unhandledrejection', (e) => {
   console.error(e.reason);
-  if (!window.__lprBooted) showError(`Fehler beim Start: ${(e.reason && e.reason.message) || e.reason}`);
+  if (!window.__lprBooted) showError(`Startup error: ${(e.reason && e.reason.message) || e.reason}`);
 });
 
 function webgl2() {
@@ -122,7 +122,7 @@ function makePost(renderer) {
 
 async function boot() {
   if (!webgl2()) {
-    showError('Dein Browser unterstützt kein WebGL2. Bitte einen aktuellen Chrome, Edge, Firefox oder Safari verwenden.');
+    showError('Your browser does not support WebGL2. Please use a current version of Chrome, Edge, Firefox or Safari.');
     document.getElementById('loading').classList.remove('show');
     return;
   }
@@ -156,11 +156,11 @@ async function boot() {
   const room = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (room) game.pendingRoom = room;
 
-  game.ui.showLoading('Lade Texturen …');
+  game.ui.showLoading('Loading textures …');
   fetchKenneySounds();
   await Promise.all([
-    loadAssets(renderer, (p) => game.ui.setLoading(p * 0.2, 'Lade Texturen …')),
-    loadKenney((p) => game.ui.setLoading(0.2 + p * 0.1, 'Lade Kenney-Modelle …')),
+    loadAssets(renderer, (p) => game.ui.setLoading(p * 0.2, 'Loading textures …')),
+    loadKenney((p) => game.ui.setLoading(0.2 + p * 0.1, 'Loading Kenney models …')),
   ]);
   game.ui.renderGarage();
   window.__lprBooted = true;
@@ -187,4 +187,4 @@ async function boot() {
   requestAnimationFrame(frame);
 }
 
-boot().catch((e) => { console.error(e); showError(`Start fehlgeschlagen: ${e.message || e}`); });
+boot().catch((e) => { console.error(e); showError(`Startup failed: ${e.message || e}`); });

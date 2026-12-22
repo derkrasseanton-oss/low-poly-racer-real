@@ -14,28 +14,28 @@ const key = (i, j) => `${i},${j}`;
 
 export const MAPS = [
   {
-    id: 'herbstallee', name: 'Herbstallee', desc: 'Regen, nasses Laub und riesige Herbstbäume über der Strecke',
+    id: 'herbstallee', name: 'Autumn Avenue', desc: 'Rain, wet leaves and huge autumn trees above the track',
     moves: 'E3 S2 E3 N2 E4 S5 W2 S2 W5 N2 W3 S3 W2 N8 E2',
     world: { biome: 'autumn', time: 'day', weather: 'rain' },
     ramps: [40], bumps: [[16, 1.8], [25, -1.8]], pads: [[12, 0], [44, 0]], lift: [[14, 26, 1], [16, 24, 2]],
     theme: { edge: 0.6, forest: 0.75, small: 0.35, crowds: 4, tents: 2, hills: 3, lake: 1, nature: 1.45, hilly: 1.1, people: 'mixed' },
   },
   {
-    id: 'waldring', name: 'Waldring', desc: 'Sommerwald mit Sprungschanzen und vollen Tribünen',
+    id: 'waldring', name: 'Forest Ring', desc: 'Summer forest with jump ramps and packed grandstands',
     moves: 'E7 S3 W2 S3 E4 S3 W12 N4 E2 N2 W2 N3 E3',
     world: { biome: 'meadow', time: 'day', weather: 'clear' },
     ramps: [25, 30], bumps: [[17, -2]], pads: [[4, 1.9], [35, 0]], lift: [[7, 22, 1], [10, 15, 2]],
     theme: { edge: 0.6, forest: 0.8, small: 0.45, crowds: 5, tents: 3, hills: 3, lake: 1, nature: 1.4, hilly: 1.2 },
   },
   {
-    id: 'winterpass', name: 'Winterpass', desc: 'Tiefschnee, Tannenwald und zwei Schanzen',
+    id: 'winterpass', name: 'Winter Pass', desc: 'Deep snow, pine forest and two jumps',
     moves: 'E3 S2 E3 N2 E4 S6 W3 N2 W2 S4 W6 N8 E1',
     world: { biome: 'winter', time: 'day', weather: 'snow' },
     ramps: [16, 39], bumps: [[33, 1.9]], pads: [[43, 0]], lift: [[20, 37, 1], [29, 32, 2]],
     theme: { edge: 0.35, forest: 0.85, small: 0.3, crowds: 3, tents: 2, hills: 5, lake: 1, nature: 1.5, hilly: 1.7, pines: true },
   },
   {
-    id: 'strandkurs', name: 'Strandpiste', desc: 'Sandpiste und Schanze direkt ins Wasser – mitten durch die Lagune',
+    id: 'strandkurs', name: 'Beach Run', desc: 'Sand track and a jump straight into the water – right through the lagoon',
     moves: 'E9 S2 W3 S2 E3 S3 W9 N2 E2 N2 W3 N3 E1',
     world: { biome: 'beach', time: 'day', weather: 'clear' },
     ramps: [4, 24], bumps: [[7, 2]], pads: [[15, 0]], lift: [[9, 22, 1]],
@@ -43,7 +43,7 @@ export const MAPS = [
     theme: { edge: 0.2, forest: 0.55, small: 0.5, crowds: 5, tents: 3, hills: 2, lake: 0, nature: 1.3, hilly: 0.8, pines: true },
   },
   {
-    id: 'schlammpiste', name: 'Schlammpiste', desc: 'Offroad im Regen: Schlamm, Pfützen, Buckel und eine Furt',
+    id: 'schlammpiste', name: 'Mud Track', desc: 'Off-road in the rain: mud, puddles, bumps and a ford',
     moves: 'E3 S3 E2 N3 E4 S4 W2 S3 E3 S3 W7 N3 W2 S3 W2 N10 E1',
     world: { biome: 'meadow', time: 'day', weather: 'rain' },
     ramps: [50], bumps: [[9, -1.8], [22, 1.8], [38, -2], [43, 2], [54, 0]], pads: [],
@@ -52,7 +52,7 @@ export const MAPS = [
     theme: { edge: 0.45, forest: 0.85, small: 0.4, crowds: 3, tents: 2, hills: 4, lake: 1, nature: 1.5, hilly: 1.3, tires: 0.45 },
   },
   {
-    id: 'wuestenrallye', name: 'Wüstenrallye', desc: 'Sand, Sprünge über die Dünen und eine Oase zum Durchfahren',
+    id: 'wuestenrallye', name: 'Desert Rally', desc: 'Sand, jumps over the dunes and an oasis to drive through',
     moves: 'E7 S2 E3 S5 W4 N2 W3 S4 W5 N9 E2',
     world: { biome: 'canyon', time: 'sunset', weather: 'clear' },
     ramps: [3, 14, 18, 38, 41], bumps: [[24, 1.8]], pads: [],
@@ -61,21 +61,21 @@ export const MAPS = [
     theme: { edge: 0, forest: 0.35, small: 0.65, crowds: 3, tents: 3, hills: 5, lake: 0, nature: 1.1, hilly: 1.7, rocks: true, tires: 0.3 },
   },
   {
-    id: 'canyon', name: 'Canyon-Sprünge', desc: 'Vier Schanzen zwischen roten Felsen',
+    id: 'canyon', name: 'Canyon Jumps', desc: 'Four jumps between red rocks',
     moves: 'E8 S3 W3 S3 E5 S3 W11 N3 E2 N3 W3 N3 E2',
     world: { biome: 'canyon', time: 'day', weather: 'clear' },
     ramps: [3, 19, 28, 32], bumps: [[6, -2]], pads: [[44, 0]], lift: [[8, 17, 1], [36, 49, 1]],
     theme: { edge: 0, forest: 0.4, small: 0.6, crowds: 3, tents: 2, hills: 4, lake: 0, nature: 1.2, hilly: 1.6, rocks: true },
   },
   {
-    id: 'nachtrennen', name: 'Nachtrennen', desc: 'Gewitter bei Nacht, nur Scheinwerfer und Laternen',
+    id: 'nachtrennen', name: 'Night Race', desc: 'Thunderstorm at night, only headlights and street lamps',
     moves: 'E3 N2 E3 S2 E3 S4 W2 S2 W4 N2 W2 S2 W3 N6 E2',
     world: { biome: 'autumn', time: 'night', weather: 'storm' },
     ramps: [36], bumps: [[1, 1.9]], pads: [[15, 0], [23, 0]], lift: [[3, 13, 1], [25, 34, 1]],
     theme: { edge: 0.65, forest: 0.7, small: 0.35, crowds: 4, tents: 2, hills: 2, lake: 1, nature: 1.35, hilly: 1.0 },
   },
   {
-    id: 'bergpass', name: 'Bergpass', desc: 'Serpentinen am Berg, Brücke über die eigene Strecke, Wasserfall, Bahn und Strand',
+    id: 'bergpass', name: 'Mountain Pass', desc: 'Hairpins up the mountain, a bridge over its own track, waterfall, railway and beach',
     moves: 'E5 S6 E2 N5 E1 S5 E1 N8 W7 S5 W3 N3 E1',
     world: { biome: 'alpine', time: 'day', weather: 'clear' },
     ramps: [28], bumps: [[7, 1.8]], pads: [[37, 0]],
@@ -252,7 +252,7 @@ export function mapLayout(id) {
     lift = new Array(cells.length).fill(0);
     for (const [a, b, lv] of M.lift) for (let k = a; k <= b; k++) lift[k] = Math.max(lift[k], lv);
     const res = solveLift(tiles, lift);
-    if (res.err) { console.warn('Höhe ungültig in', M.id, res.err, res.errK); lift = null; }
+    if (res.err) { console.warn('Invalid height in', M.id, res.err, res.errK); lift = null; }
   }
   let surf = null;
   if (M.surf) {

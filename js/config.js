@@ -36,21 +36,21 @@ export const CAR_TYPES = {
   pickup:  { label: 'Pickup',   model: 'vehicle-truck-yellow', body: [7, 2], color: '#ffc61a', maxSpeed: 20.5, accel: 5.5, push: 1.3,  grip: 5.4, yaw: 4.0, brake: 3.4, coast: 0.55, mass: 1.0 },
   rancher: { label: 'Rancher',  model: 'vehicle-truck-red',    body: [11, 2], color: '#e8322e', maxSpeed: 20.0, accel: 5.5, push: 1.25, grip: 5.9, yaw: 3.9, brake: 3.6, coast: 0.6, mass: 1.15 },
   surfer:  { label: 'Surfer',   model: 'vehicle-truck-green',  body: [1, 3], color: '#2fbf62', maxSpeed: 21.0, accel: 5.0, push: 1.2,  grip: 5.1, yaw: 3.9, brake: 3.3, coast: 0.5, mass: 1.1 },
-  kombi:   { label: 'Kombi',    model: 'vehicle-truck-purple', body: [1, 1], color: '#8f4ce8', maxSpeed: 20.5, accel: 5.5, push: 1.35, grip: 5.5, yaw: 4.05, brake: 3.4, coast: 0.55, mass: 1.05 },
-  moto:    { label: 'Motorrad', model: 'vehicle-motorcycle',   body: [1, 3], color: '#16c2c8', maxSpeed: 22.0, accel: 6.5, push: 1.45, grip: 4.6, yaw: 4.4, brake: 3.8, coast: 0.45, mass: 0.7, bike: true },
+  kombi:   { label: 'Wagon',    model: 'vehicle-truck-purple', body: [1, 1], color: '#8f4ce8', maxSpeed: 20.5, accel: 5.5, push: 1.35, grip: 5.5, yaw: 4.05, brake: 3.4, coast: 0.55, mass: 1.05 },
+  moto:    { label: 'Bike', model: 'vehicle-motorcycle',   body: [1, 3], color: '#16c2c8', maxSpeed: 22.0, accel: 6.5, push: 1.45, grip: 4.6, yaw: 4.4, brake: 3.8, coast: 0.45, mass: 0.7, bike: true },
 };
 // alte gespeicherte Autotypen -> neue Fahrzeuge
 export const LEGACY_CAR = { rally: 'pickup', sport: 'kombi', buggy: 'moto', truck: 'rancher' };
 
 export const BOT_NAMES = [
-  'Turbo Tina', 'Drift Dieter', 'Vollgas Vroni', 'Kurven Kalle', 'Nitro Nils',
-  'Rasante Rosi', 'Bremsen Ben', 'Schotter Susi', 'Blitz Bernd', 'Piste Paula',
-  'Speedy Sepp', 'Funken Frieda', 'Gummi Gustav', 'Rallye Rita',
+  'Turbo Tina', 'Drifty Dan', 'Full-Throttle Flo', 'Corner Carl', 'Nitro Nick',
+  'Rapid Rosie', 'Brake-Late Ben', 'Gravel Gus', 'Lightning Lou', 'Track Tess',
+  'Speedy Sam', 'Spark Sophie', 'Rubber Ralph', 'Rally Rita',
 ];
 
 export const BIOMES = {
   meadow: {
-    label: 'Blumenwiese',
+    label: 'Meadow',
     ground: [0x5d9b33, 0x72b03c, 0x88bf48, 0x66a238],
     dirt: 0x7b6846, rock: 0x8a8378, sand: 0xdcc58e,
     hill: 11, water: -5.5,
@@ -69,7 +69,7 @@ export const BIOMES = {
     fogTint: 0xd6e8f2, hemiGround: 0x4f6d2c,
   },
   beach: {
-    label: 'Tropenstrand',
+    label: 'Tropical Beach',
     ground: [0x7fb247, 0x93c255, 0x6ea43c, 0xa4c86a],
     dirt: 0xbfa778, rock: 0x9a8f80, sand: 0xf2dfa8,
     hill: 6, water: -0.8, coast: true,
@@ -87,7 +87,7 @@ export const BIOMES = {
     fogTint: 0xd9f1f7, hemiGround: 0x8a8a52,
   },
   autumn: {
-    label: 'Herbstwald',
+    label: 'Autumn Forest',
     ground: [0x8a963a, 0x9e9640, 0x788636, 0xb09243],
     dirt: 0x7a5a3a, rock: 0x857b70, sand: 0xcdb487,
     hill: 13, water: -6,
@@ -123,7 +123,7 @@ export const BIOMES = {
     fogTint: 0xe3edf6, hemiGround: 0xbfd0e4,
   },
   alpine: {
-    label: 'Bergland',
+    label: 'Mountains',
     ground: [0x5c9a34, 0x6cad3b, 0x7dbb48, 0x579032],
     dirt: 0x75664a, rock: 0x8d877e, sand: 0xeedcaa,
     hill: 12, water: -1.2, coast: true, alpine: true,
@@ -162,33 +162,33 @@ export const BIOMES = {
 
 export const TIMES = {
   day: {
-    label: 'Tag', sun: [0.42, 0.84, 0.34], sunColor: 0xfff1dc, sunI: 2.5,
+    label: 'Day', sun: [0.42, 0.84, 0.34], sunColor: 0xfff1dc, sunI: 2.5,
     hemiSky: 0xcfe4ff, hemiI: 1.0, skyTop: 0x3f86e0, skyHor: 0xcfe6ff,
     exposure: 1.0, fogD: 0.0019, night: false, env: 0.8,
   },
   sunset: {
-    label: 'Abend', sun: [-0.72, 0.3, 0.62], sunColor: 0xffa35a, sunI: 2.1,
+    label: 'Evening', sun: [-0.72, 0.3, 0.62], sunColor: 0xffa35a, sunI: 2.1,
     hemiSky: 0xffc8a8, hemiI: 0.75, skyTop: 0x2f4a8a, skyHor: 0xffa46a,
     exposure: 1.05, fogD: 0.0022, night: false, env: 0.6,
   },
   night: {
-    label: 'Nacht', sun: [0.3, 0.76, -0.55], sunColor: 0x9db4ff, sunI: 0.75,
+    label: 'Night', sun: [0.3, 0.76, -0.55], sunColor: 0x9db4ff, sunI: 0.75,
     hemiSky: 0x4a62a8, hemiI: 0.7, skyTop: 0x040815, skyHor: 0x17233f,
     exposure: 1.3, fogD: 0.0026, night: true, env: 0.45,
   },
 };
 
 export const WEATHERS = {
-  clear:    { label: 'Klar',        grip: 1.0,  wind: 1.0, fog: 1.0, sun: 1.0 },
-  rain:     { label: 'Regen',       grip: 0.86, wind: 1.5, fog: 2.8, sun: 0.42, rain: 1.0, gain: 0.42, overcast: 0.85 },
-  storm:    { label: 'Gewitter',    grip: 0.8,  wind: 2.6, fog: 3.6, sun: 0.26, rain: 1.6, gain: 0.3, overcast: 0.95, lightning: true },
-  snow:     { label: 'Schnee',      grip: 0.78, wind: 1.1, fog: 2.4, sun: 0.7,  snow: 1.0, gain: 0.6, overcast: 0.45 },
-  blizzard: { label: 'Schneesturm', grip: 0.72, wind: 2.4, fog: 6.5, sun: 0.5,  snow: 2.2, gain: 0.55, overcast: 0.75, gusts: true },
-  fog:      { label: 'Nebel',       grip: 0.95, wind: 0.6, fog: 10.5, sun: 0.45, mist: true, gain: 0.7, overcast: 0.9 },
+  clear:    { label: 'Clear',        grip: 1.0,  wind: 1.0, fog: 1.0, sun: 1.0 },
+  rain:     { label: 'Rain',       grip: 0.86, wind: 1.5, fog: 2.8, sun: 0.42, rain: 1.0, gain: 0.42, overcast: 0.85 },
+  storm:    { label: 'Thunderstorm',    grip: 0.8,  wind: 2.6, fog: 3.6, sun: 0.26, rain: 1.6, gain: 0.3, overcast: 0.95, lightning: true },
+  snow:     { label: 'Snow',      grip: 0.78, wind: 1.1, fog: 2.4, sun: 0.7,  snow: 1.0, gain: 0.6, overcast: 0.45 },
+  blizzard: { label: 'Blizzard', grip: 0.72, wind: 2.4, fog: 6.5, sun: 0.5,  snow: 2.2, gain: 0.55, overcast: 0.75, gusts: true },
+  fog:      { label: 'Fog',       grip: 0.95, wind: 0.6, fog: 10.5, sun: 0.45, mist: true, gain: 0.7, overcast: 0.9 },
 };
 
 export const QUALITY = {
-  low:    { label: 'Niedrig', pixelRatio: 1.0,  shadows: false, shadowSize: 0,    grass: 0.22, trees: 0.55, cell: 5,   aa: false, post: false },
-  medium: { label: 'Mittel',  pixelRatio: 1.35, shadows: true,  shadowSize: 1024, grass: 0.5,  trees: 0.8,  cell: 3.5, aa: true,  post: false },
-  high:   { label: 'Hoch',    pixelRatio: 2.0,  shadows: true,  shadowSize: 4096, grass: 1.0,  trees: 1.0,  cell: 2.5, aa: true,  post: true, hq: true },
+  low:    { label: 'Low', pixelRatio: 1.0,  shadows: false, shadowSize: 0,    grass: 0.22, trees: 0.55, cell: 5,   aa: false, post: false },
+  medium: { label: 'Medium',  pixelRatio: 1.35, shadows: true,  shadowSize: 1024, grass: 0.5,  trees: 0.8,  cell: 3.5, aa: true,  post: false },
+  high:   { label: 'High',    pixelRatio: 2.0,  shadows: true,  shadowSize: 4096, grass: 1.0,  trees: 1.0,  cell: 2.5, aa: true,  post: true, hq: true },
 };

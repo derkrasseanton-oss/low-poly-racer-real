@@ -1,150 +1,154 @@
 # Low Poly Racer
 
-Ein 3D-Rennspiel für den Browser im Stil von **Kenneys „Starter Kit Racing“**: Low-Poly-Trucks und ein Motorrad fahren auf Rundkursen aus **Streckenkacheln**, umgeben von **realistischer Natur** (Gras, Blumen, Bäume, Wasser, Licht und Schatten). Läuft auf **PC und Handy** und hat einen **Multiplayer für bis zu 8 Spieler**, der ohne eigenen Server funktioniert. Das Spiel ist so gebaut, dass du es kostenlos über **GitHub Pages** hosten kannst.
+A 3D browser racing game in the style of **Kenney's "Starter Kit Racing"**: low-poly trucks and a motorbike race on circuits built from **track tiles**, surrounded by **realistic nature** (grass, flowers, trees, water, light and shadow). It runs on **PC and mobile** and has **multiplayer for up to 8 players** that works without your own server. The game is built so you can host it for free on **GitHub Pages**.
 
-## Was drin ist
+## Features
 
-- **Kenneys System:** Die Strecken werden wie die GridMap im Kit aus Kacheln gelegt (Gerade, 90°-Kurve, Start/Ziel mit Torbogen). Dazu kommen Kenneys Bodenwellen und Zeltplätze.
-- **Strecke wählen:** *Fertige Strecken* (neun Kurse mit viel Deko: Herbstallee, Waldring, Winterpass, Strandpiste, Schlammpiste, Wüstenrallye, Canyon-Sprünge, Nachtrennen, Bergpass), *Zufall* (jede Nummer 1–99999 ist ein eigener Kurs, Nr. 0 ist der Original-Kurs aus dem Starter Kit) oder *Eigene* (aus dem Strecken-Editor).
-- **Beläge:** Asphalt, **Schlamm** (rutschig, langsamer, Pfützen und Furchen, Schlammbrocken, das Auto wird dreckig, Schlamm spritzt auf den Bildschirm), **Sand** (etwas rutschig, Staubwolken, feines Korn und Windrippel; Reifen graben sichtbare Rillen mit aufgeworfenem Rand) und **Wasserdurchfahrten** (die Strecke führt quer durch einen Fluss oder eine Lagune mit flachem Ufer und Schaumrand; bremsen stark, Gischt, Bugwelle und Schaum, waschen das Auto wieder sauber).
-- **Höhe:** Strecken mit Steigungen, Gefällen und Hochstraßen auf Betonmauern (fertige Strecken, viele Zufallsstrecken und im Editor mit „Höher/Tiefer“, bis 4 Stufen = 8 m). Bergauf wird man etwas langsamer, bergab schneller.
-- **Mehrere Ebenen:** Eine Strecke darf sich selbst kreuzen. Die eine Fahrbahn führt dann auf einer **Brücke** über die andere hinweg, die durch eine **Unterführung** mit Betonwiderlagern fährt. Autos auf Brücke und Unterführung stoßen nicht zusammen.
-- **Bergpass** (neue fertige Strecke): Serpentinen bis 8 m Höhe mit Stützmauern, in den Fels gehauene Abschnitte, Brücke über die eigene Strecke, Sprungschanze ganz oben, Wasserfall mit Becken und Gischt, Kirschbäume, Blumenfelder, Schlammgrube, Steinmauern, Pavillons am Start, eine Bahnbrücke mit fahrendem Zug am türkisen Strand.
-- **Welt „Bergland“:** grüne Hänge, Tannen, Felsen, große gelbe und weiße Blumenfelder, rosa Kirschbäume und Meer mit Lichtmustern im flachen Wasser.
-- **Strecken-Deko:** rot-weiße Randsteine in allen Kurven, „SLOW“ vor Haarnadelkurven, Pfeil-Chevrons am Anfang langer Geraden.
-- **Kirschblüten:** rosa Bäume lassen Blüten fallen, darunter liegt ein Blütenteppich, den die Autos auf „Hoch“ aufwirbeln.
-- **Große Laubbäume**, deren Kronen über die Strecke ragen und über dem eigenen Auto durchsichtig werden, damit man immer sieht, wohin man fährt.
-- **Regen:** nasse, glänzende Fahrbahn mit Regentropfen-Ringen, Pfützen und große Wasserflächen quer über die Fahrbahn (auf „Hoch“ spiegeln sich Himmel und Bäume), Spritzer, nasses Laub, weiße Richtungspfeile vor Kurven.
-- **Fahrzeuge aus dem Kit:** Pickup, Rancher, Surfer, Kombi und Motorrad.
-- **Lackiererei** (Hauptmenü → Garage → „Lackiererei“): Lackfarbe und Zweitfarbe (10 Vorgaben oder jede eigene Farbe), Muster (Einfarbig, Rennstreifen, Seitenstreifen, Zweifarbig, Karo, Flammen), Lackart (Glanz, Metallic, Matt, Chrom) und eine Startnummer 1–99 auf den Türen. Mitspieler sehen die Lackierung im Multiplayer, KI-Gegner bekommen eigene Lackierungen.
-- **Sichtbarer Schaden** (Renn-Einstellung „Schaden“: Aus, Sichtbar, Sichtbar + langsamer): Bei harten Treffern gegen Banden oder andere Autos wird die Karosserie an der Aufprallstelle eingedrückt (Front, Heck, Seiten), mit Kratzern und blankem Blech. Stark beschädigte Autos qualmen aus dem Motorraum; bei „Sichtbar + langsamer“ verliert das Auto bis zu 20 % Höchstgeschwindigkeit. Im Multiplayer gilt die Einstellung des Gastgebers.
-- **Fahrphysik wie im Kit:** Das Gas stellt eine Fahrstufe ein, das Fahrzeug dreht schnell und rutscht um die Ecken. Lange Drifts laden einen Boost auf.
-- **Kenney-Kamera:** feste Schrägansicht von oben, die beim schnellen Fahren herauszoomt. Alternativ Verfolger-, Hoch- und Nahkamera.
-- Kenneys Sounds für Motor, Reifenquietschen und Aufprall, dazu die typischen Rauchwolken. Beim Driften bleibt dichter Rauch lange in der Luft hängen, Bremsspuren bleiben auf dem Asphalt liegen, Scheinwerfer und Rücklichter leuchten auch am Tag (Bremslicht beim Bremsen heller).
-- 6 Welten: Blumenwiese, Tropenstrand, Herbstwald, Winterland, Canyon, Bergland.
-- Tag, Abend oder Nacht (mit Scheinwerfern und Laternen). Wetter: klar, Regen, Gewitter, Schnee, Schneesturm oder Nebel, jeweils mit eigenen Effekten.
-- KI-Gegner, Runden- und Bestzeiten, Minimap, Ergebnisliste.
-- Touch-Steuerung mit **Richtungs-Joystick** (oder Pfeiltasten/Schieberegler), Auto-Gas, Lenkhilfe und Vibration. Dazu Tastatur und Controller.
-- **Hauptmenü im Racing-Stil:** schräge Menüleisten, Garage mit großem Fahrzeugbild und Werte-Balken (Tempo, Beschleunigung, Grip, Wendigkeit), Lackierung und Fahrername, wechselnde Tipps. Auf dem Handy steht die Garage unter den Menüleisten.
-- Die Grafikqualität passt sich automatisch an das Gerät an (Niedrig/Mittel/Hoch, dazu dynamische Auflösung). Auf „Hoch“ gibt es zusätzlich:
-  - **Umgebungsverdeckung** (weiche Schatten in Ecken, an Bandenfüßen, unter Autos und im Gras) und **weiche Kontaktschatten** (scharf direkt am Objekt, weich weiter weg) mit 4096er-Schattenkarte.
-  - **Echte Spiegelungen** in Pfützen, auf nassem Asphalt, im Wasser der Schlammrillen und in Flüssen (Himmel, Bäume, Banden, Autos).
-  - **Tiefe 3D-Schlammschicht**, in die die Reifen Rillen graben; darin steht Wasser mit Regenringen. **3D-Schlammbrocken** fliegen von den Reifen weg und bleiben eine Weile auf der Strecke liegen.
-  - **Laubteppich** mit Laubhaufen auf Herbststrecken: Autos wirbeln die Blätter auf, sie segeln und landen neu.
-  - **Wandernde Wolkenschatten** bei Sonne, **Scheinwerfer** auch bei Regen am Tag.
-  - Bloom, Miniatur-Unschärfe, Nachschärfen, kräftigere Farbabstimmung, leichte Vignette, Linsen-Farbsäume und Filmkorn (die Bildschirm-Effekte sind abschaltbar).
-  - `?ao=0` in der Adresse schaltet die Umgebungsverdeckung zum Vergleich ab.
-- **Sprungschanzen** mit echten Sprüngen, eine **dicke 3D-Schneedecke** auf der Straße (Schneefall und Winterland), in die die Reifen tiefe Furchen graben und an den Banden Schneewehen, spiegelnde **Pfützen** bei Regen, Laub, Zäune und Zuschauer.
-- **Strecken-Editor** (siehe unten): eigene Kurse bauen, testen, speichern, teilen und im Einzel- und Multiplayer fahren.
+- **Kenney's system:** tracks are laid out from tiles like the GridMap in the kit (straight, 90° corner, start/finish with arch), plus Kenney's speed bumps and tent sites.
+- **Choose a track:** *Ready-made* (nine circuits full of decoration: Autumn Avenue, Forest Ring, Winter Pass, Beach Run, Mud Track, Desert Rally, Canyon Jumps, Night Race, Mountain Pass), *Random* (every number 1–99999 is its own circuit, no. 0 is the original circuit from the Starter Kit) or *Custom* (from the track editor).
+- **Surfaces:** asphalt, **mud** (slippery, slower, puddles and ruts, mud chunks, the car gets dirty, mud splashes on the screen), **sand** (a bit slippery, dust clouds, fine grain and wind ripples; tires dig visible grooves) and **water crossings** (the track runs straight through a river or lagoon with a shallow bank and foam; slows you a lot, spray, bow wave and foam, washes the car clean again).
+- **Height:** tracks with climbs, descents and elevated roads on concrete walls (ready-made tracks, many random tracks and in the editor with "Higher/Lower", up to 4 levels = 8 m). Uphill you get a little slower, downhill faster.
+- **Multiple levels:** a track may cross itself. One road then runs over a **bridge** above the other, which passes through an **underpass** with concrete abutments. Cars on the bridge and in the underpass don't collide.
+- **Mountain Pass:** hairpins up to 8 m high with retaining walls, sections carved into the rock, a bridge over its own track, a jump at the very top, a waterfall with pool and spray, cherry trees, flower fields, a mud pit, stone walls, canopies at the start and a railway bridge with a moving train by the turquoise beach.
+- **"Mountains" world:** green slopes, pines, rocks, big yellow and white flower fields, pink cherry trees and a sea with light patterns in the shallow water.
+- **Track decoration:** red-and-white kerbs in every corner, "SLOW" before hairpins, arrow chevrons at the start of long straights.
+- **Cherry blossoms:** pink trees drop petals onto a carpet of blossoms that cars swirl up on "High".
+- **Big leafy trees** whose crowns hang over the track and turn see-through above your own car, so you always see where you're going.
+- **Rain:** wet, shiny road with raindrop rings, puddles and large sheets of water across the road (on "High" they reflect the sky and trees), spray, wet leaves, white direction arrows before corners.
+- **Vehicles from the kit:** Pickup, Rancher, Surfer, Wagon and Bike (motorbike).
+- **Paint shop** (main menu → garage → "Paint shop"): paint color and second color (10 presets or any custom color), pattern (solid, racing stripes, side stripe, two-tone, checkers, flames), finish (gloss, metallic, matte, chrome) and a race number 1–99 on the doors. Other players see your paint job in multiplayer, AI opponents get their own paint jobs.
+- **Visible damage** (race setting "Damage": off, visible, visible + slower): hard hits against barriers or other cars dent the body where the impact happened (front, rear, sides), with scratches and bare metal. Badly damaged cars smoke from the engine; with "visible + slower" a car loses up to 20 % of its top speed. In multiplayer the host's setting applies.
+- **Driving physics like in the kit:** the throttle sets a gear, the vehicle turns quickly and slides around corners. Long drifts charge a boost.
+- **Kenney camera:** fixed angled view from above that zooms out at high speed. Alternatively chase, high and close cameras.
+- Kenney's sounds for engine, tire squeal and impacts, plus the typical smoke puffs. When drifting, thick smoke hangs in the air for a long time, skid marks stay on the asphalt, and headlights and tail lights glow during the day too (brake lights brighter when braking).
+- 6 worlds: Meadow, Tropical Beach, Autumn Forest, Winterland, Canyon, Mountains.
+- Day, evening or night (with headlights and street lamps). Weather: clear, rain, thunderstorm, snow, blizzard or fog, each with its own effects.
+- AI opponents, lap and best times, minimap, results table.
+- Touch controls with a **direction joystick** (or arrow buttons/slider), auto throttle, steering assist and vibration. Plus keyboard and controller.
+- **Racing-style main menu:** slanted menu bars, garage with a large vehicle image and stat bars (speed, acceleration, grip, handling), paint and driver name, rotating tips. On phones the garage sits below the menu bars.
+- Graphics quality adapts to the device automatically (Low/Medium/High, plus dynamic resolution). "High" adds:
+  - **Ambient occlusion** (soft shadows in corners, at the foot of barriers, under cars and in the grass) and **soft contact shadows** (sharp right next to an object, softer further away) with a 4096 shadow map.
+  - **Real reflections** in puddles, on wet asphalt, in the water of mud ruts and in rivers (sky, trees, barriers, cars).
+  - **Deep 3D mud layer** that tires dig grooves into, with standing water and rain rings. **3D mud chunks** fly off the tires and stay on the track for a while.
+  - **Leaf carpet** with leaf piles on autumn tracks: cars swirl the leaves up, they glide and land again.
+  - **Drifting cloud shadows** in sunshine, **headlights** in daytime rain too.
+  - Bloom, miniature blur, sharpening, punchier colors, a light vignette, lens color fringes and film grain (the screen effects can be turned off).
+  - `?ao=0` in the address turns ambient occlusion off for comparison.
+- **Jump ramps** with real jumps, a **thick 3D snow layer** on the road (snowfall and Winterland) that tires carve deep ruts into, with snowdrifts at the barriers, reflective **puddles** in the rain, leaves, fences and spectators.
+- **Track editor** (see below): build your own circuits, test, save and share them and race them in single player and multiplayer.
 
-## Auf GitHub veröffentlichen (GitHub Pages)
+## Publish on GitHub (GitHub Pages)
 
-1. Melde dich bei [github.com](https://github.com) an (oder lege ein kostenloses Konto an).
-2. Klicke oben rechts auf **+** → **New repository**. Gib einen Namen ein, z. B. `low-poly-racer`, wähle **Public** und klicke auf **Create repository**.
-3. Entpacke die ZIP-Datei auf deinem Computer.
-4. Klicke im neuen Repository auf **uploading an existing file** (oder **Add file → Upload files**). Ziehe **den Inhalt** des entpackten Ordners in das Fenster, also `index.html` und die Ordner `assets`, `css`, `js`, `kenney`, `lib` usw., nicht den äußeren Ordner selbst. Danach unten auf **Commit changes** klicken.
-5. Gehe im Repository auf **Settings → Pages**. Wähle bei **Source** die Option **Deploy from a branch**, bei **Branch** `main` und `/ (root)`, und klicke auf **Save**.
-6. Nach 1–2 Minuten ist das Spiel online unter:
-   `https://DEIN-GITHUB-NAME.github.io/low-poly-racer/`
+1. Sign in at [github.com](https://github.com) (or create a free account).
+2. Click **+** at the top right → **New repository**. Enter a name, e.g. `low-poly-racer`, choose **Public** and click **Create repository**.
+3. Unzip the ZIP file on your computer.
+4. In the new repository click **uploading an existing file** (or **Add file → Upload files**). Drag **the contents** of the unzipped folder into the window, i.e. `index.html` and the folders `assets`, `css`, `js`, `kenney`, `lib` etc., not the outer folder itself. Then click **Commit changes** at the bottom.
+5. In the repository go to **Settings → Pages**. Under **Source** choose **Deploy from a branch**, under **Branch** `main` and `/ (root)`, and click **Save**.
+6. After 1–2 minutes the game is online at:
+   `https://YOUR-GITHUB-NAME.github.io/low-poly-racer/`
 
-Diesen Link kannst du an Freunde schicken. Er funktioniert auf PC, Tablet und Handy.
+You can send this link to friends. It works on PC, tablet and phone.
 
-> Tipp fürs Handy: Öffne den Link und wähle im Browser-Menü **„Zum Home-Bildschirm hinzufügen“**. Dann startet das Spiel wie eine App im Vollbild.
+> Tip for phones: open the link and choose **"Add to Home Screen"** in the browser menu. The game then starts full screen like an app.
 
 ## Multiplayer
 
-1. Ein Spieler tippt auf **Multiplayer → Raum erstellen** und bekommt einen 5-stelligen **Raum-Code**.
-2. Mit **Link kopieren** oder **Teilen** schickt er den Einladungslink an die anderen. Alternativ geben sie den Code unter **Multiplayer → Beitreten** ein.
-3. Der Host stellt Welt, Tageszeit, Wetter, Runden, KI-Gegner und Strecke ein und startet das Rennen.
+1. One player taps **Multiplayer → Create room** and gets a 5-character **room code**.
+2. With **Copy link** or **Share** they send the invite link to the others. Alternatively the others enter the code under **Multiplayer → Join**.
+3. The host sets world, time of day, weather, laps, AI opponents and track and starts the race.
 
-**So funktioniert es:** GitHub Pages kann nur Dateien ausliefern und keinen Spielserver betreiben. Darum verbinden sich die Geräte direkt miteinander (WebRTC über die Bibliothek [PeerJS](https://peerjs.com)). Nur zum Finden der Mitspieler wird kurz der kostenlose öffentliche PeerJS-Vermittlungsserver benutzt. Die Spieldaten selbst laufen direkt zwischen den Geräten, der Host ist dabei der Mittelpunkt.
+**How it works:** GitHub Pages can only serve files, it can't run a game server. So the devices connect directly to each other (WebRTC via the [PeerJS](https://peerjs.com) library). Only to find the other players is the free public PeerJS matchmaking server used briefly. The game data itself goes directly between the devices, with the host in the middle. Large messages (the track at race start) are split into small pieces automatically.
 
-**Wenn das Verbinden nicht klappt:**
-- Manche Firmen-, Schul- oder Hotelnetze blockieren WebRTC. Probiere es dann im WLAN zu Hause oder über mobile Daten.
-- Alle Spieler müssen dieselbe Version des Spiels öffnen (gleicher Link).
-- Ist der öffentliche PeerJS-Server einmal überlastet, kannst du einen eigenen betreiben: Auf einem Server mit Node.js `npx peer --port 9000` starten und in `js/config.js` bei `PEER_SERVER` z. B. `{ host: 'dein-server.de', port: 443, path: '/', secure: true }` eintragen.
+**If connecting doesn't work:**
+- Some company, school or hotel networks block WebRTC. Try your home Wi-Fi or mobile data instead.
+- All players must open the same version of the game (same link). An old open page shows "Different game version – please reload the page."
+- If the public PeerJS server is ever overloaded, you can run your own: start `npx peer --port 9000` on a server with Node.js and set `PEER_SERVER` in `js/config.js`, e.g. `{ host: 'your-server.com', port: 443, path: '/', secure: true }`.
 
-## Steuerung
+## Controls
 
-| Aktion | PC | Controller | Handy |
+| Action | PC | Controller | Mobile |
 |---|---|---|---|
-| Gas / Bremse (Rückwärts) | W / S oder ↑ / ↓ | RT / LT | Auto-Gas, BREMSE |
-| Lenken | A / D oder ← / → | linker Stick | Joystick links |
-| Driften | Leertaste | B | DRIFT |
-| Kamera wechseln | C | Y | Pause-Menü |
-| Zurück auf die Strecke | R | Back | – |
-| Pause | Esc oder P | Start | Pause-Taste oben rechts |
-| Ton an/aus | M | – | Einstellungen |
+| Throttle / brake (reverse) | W / S or ↑ / ↓ | RT / LT | auto throttle, BRAKE |
+| Steer | A / D or ← / → | left stick | joystick on the left |
+| Drift | Space | B | DRIFT |
+| Switch camera | C | Y | pause menu |
+| Back on track | R | Back | – |
+| Pause | Esc or P | Start | pause button top right |
+| Sound on/off | M | – | settings |
 
-**Handy-Joystick:** Setze den Daumen irgendwo auf die linke Bildschirmhälfte und ziehe in die Richtung, in die das Fahrzeug auf dem Bildschirm fahren soll. Es lenkt dann selbst dorthin, egal wie es gerade steht. Wer lieber klassisch links/rechts lenkt, stellt unter **Einstellungen → Handy-Steuerung** auf Pfeiltasten oder Schieberegler um.
+**Mobile joystick:** put your thumb anywhere on the left half of the screen and drag in the direction you want the vehicle to go on screen. It steers there by itself, no matter which way it is facing. If you prefer classic left/right steering, switch to arrow buttons or a slider under **Settings → Mobile controls**.
 
-## Strecken-Editor
+## Track editor
 
-Im Hauptmenü auf **Strecken-Editor**. Der Editor hat fünf Bereiche:
+In the main menu choose **Track Editor**. The editor has five sections:
 
-- **Strecke:** Mit gedrückter Maus oder dem Finger über die Kacheln ziehen. Zurückziehen löscht wieder, zum grünen Startpunkt ziehen schließt die Runde. **Brücken:** Zieh die Strecke quer über eine gerade Kachel – dort entsteht eine Kreuzung, die zweite Überfahrt liegt automatisch eine Stufe höher auf einer Brücke, und die Kachel danach geht geradeaus weiter. Direkt vor und hinter der Brücke braucht es eine Gerade (für die Steigung); mit **Höher/Tiefer** kannst du die Brücke noch höher legen. Auf einer fertigen Runde von einer Stelle zur anderen ziehen leitet die Strecke um. Dazu Löschen, Start/Ziel setzen, Richtung umkehren und als Vorlage eine fertige Strecke, eine Zufallsstrecke oder das Kenney-Original.
-- **Teile:** Rampe, Bodenwelle und Boost-Feld auf gerade Kacheln setzen (Bodenwelle und Boost je nach Tippstelle links, mittig oder rechts). Unter **Belag** Kacheln zu Asphalt, Schlamm, Sand oder Wasser machen. Mit **Höher/Tiefer** Kacheln anheben oder absenken (bis 4 Stufen): Steigungen entstehen automatisch auf Geraden, Kurven und Start/Ziel bleiben flach.
-- **Gelände:** Wahl zwischen **Selbst bauen** (Standard für neue Strecken: kein Zufallsgelände, keine automatischen Bäume, Felsen, Zäune, Laternen oder Zuschauer – nur was du baust) und **Automatisch** (das Spiel ergänzt Hügel und Natur). Pinsel zum **Anheben, Absenken, Glätten, Ebnen** und **See graben** (unter dem Wasserspiegel entsteht ein See), dazu Hügel/Senke als Stempel. Unter **Boden malen** Wiese, Blumenwiese, Rasen, Erde, Sand oder Fels malen – Gras und Blumen wachsen im Spiel nur dort, wo Wiese gemalt ist. Pinselgröße und Stärke stehen rechts im Eigenschaften-Panel.
-- **Objekte:** über 40 Objekte in drei Kategorien, jeweils mit Vorschaubild:
-  - *Natur:* Laubbaum, Nadelbaum, Palme, Kaktus, Busch, großer Baum, Herbstbäume (orange, rot, gelb), Kirschbaum (groß und klein, mit fallenden Blüten), Fels, großer Fels, Steine, Tafelberg, Blumen, Wasserfall (mit Becken und Gischt, die Größe bestimmt die Höhe), Schlammgrube (mit Reifen und Steinmauer).
-  - *Rennstrecke:* Reifenstapel, Reifenwand, Pylone, Strohballen, Absperrgitter, Holzzaun, Kurvenschild, Werbebanner, Zielflagge, Laterne (leuchtet nachts), Torbogen, Steinmauer.
-  - *Bauten & Leute:* Zuschauer, Tribüne mit Publikum, Zelt, Holzhütte, Boxengarage, Turm, Fässer, Kisten, Pavillon (rot-weiß), Bahngleis, Zug.
-  Ein Geisterbild zeigt, wo das Objekt landet. Klicken setzt eins, Ziehen setzt mehrere im passenden Abstand. Drehung und Größe stellst du rechts ein (oder zufällig). Mit **Auswählen** ein Objekt anklicken, verschieben, drehen, vergrößern, duplizieren oder löschen; der **Radierer** löscht alles unter dem Pinsel.
-- **Welt:** Welt, Tageszeit und Wetter für die Probefahrt.
+- **Track:** hold the mouse button or your finger and drag across the tiles. Dragging back deletes again, dragging to the green start point closes the loop. **Bridges:** drag the track across a straight tile at a right angle – a crossing is created there, the second pass is automatically one level higher on a bridge, and the tile after it continues straight. Directly before and after the bridge you need a straight (for the slope); use **Higher/Lower** to raise the bridge further. Dragging from one point of a finished loop to another reroutes the track. Plus delete, set start/finish, reverse direction and use a ready-made track, a random track or the Kenney original as a template.
+- **Parts:** put ramps, speed bumps and boost pads on straight tiles (bumps and boost pads left, middle or right depending on where you tap). Under **Surface** turn tiles into asphalt, mud, sand or water. Use **Higher/Lower** to raise or lower tiles (up to 4 levels): slopes are created automatically on straights, corners and start/finish stay flat.
+- **Terrain:** choose between **Build it yourself** (default for new tracks: no random terrain, no automatic trees, rocks, fences, street lamps or spectators – only what you build) and **Automatic** (the game adds hills and nature). Brushes to **raise, lower, smooth, flatten** and **dig a lake** (below the water level a lake appears), plus hill/hollow stamps. Under **Paint ground** paint grass, flower meadow, lawn, dirt, sand or rock – grass and flowers only grow in the game where grass is painted. Brush size and strength are on the right in the properties panel.
+- **Objects:** more than 40 objects in three categories, each with a thumbnail:
+  - *Nature:* deciduous tree, pine tree, palm, cactus, bush, big tree, autumn trees (orange, red, yellow), cherry tree (big and small, with falling petals), rock, boulder, stones, mesa, flowers, waterfall (with pool and spray, the size sets the height), mud pit (with tires and a stone wall).
+  - *Race track:* tire stack, tire wall, traffic cone, hay bales, barrier, wooden fence, corner sign, banner, finish flag, street lamp (lights up at night), arch, stone wall.
+  - *Buildings & people:* spectators, grandstand with crowd, tent, wooden hut, pit garage, tower, barrels, crates, canopy (red and white), railway track, train.
+  A ghost image shows where the object will land. A click places one, dragging places several at a suitable spacing. Set rotation and size on the right (or random). With **Select**, click an object to move, rotate, resize, duplicate or delete it; the **Eraser** deletes everything under the brush.
+- **World:** world, time of day and weather for the test drive.
 
-**Testen ▶** startet sofort eine Probefahrt, über das Pause-Menü kommst du zurück in den Editor. **Speichern** legt die Strecke im Browser ab. Danach erscheint sie im Einzelspieler- und im Multiplayer-Menü unter **Strecke**. Im Multiplayer bekommen alle Mitspieler die Strecke automatisch vom Host. Mit **Teilen** bekommst du einen Strecken-Code (oder eine Datei), den Freunde über **Import** laden. Rückgängig/Wiederholen: Strg+Z / Strg+Y.
+**Test ▶** starts a test drive right away; the pause menu takes you back to the editor. **Save** stores the track in the browser. It then appears in the single player and multiplayer menus under **Track**. In multiplayer all players get the track from the host automatically. **Share** gives you a track code (or a file) that friends load with **Import**. Undo/redo: Ctrl+Z / Ctrl+Y.
 
-PC: rechte oder mittlere Maustaste (oder Umschalt + Ziehen) verschiebt die Ansicht, das Mausrad zoomt, Q/E dreht, T schaltet die Draufsicht um, 1–5 wechselt den Bereich, G blendet das Raster ein/aus, V wählt Auswählen. Objekte: R drehen (Umschalt+R zurück), [ und ] Größe bzw. Pinselgröße, Entf löschen, Strg+D duplizieren, Esc Auswahl aufheben. Handy: mit zwei Fingern verschieben und zoomen, Datei-Funktionen stehen hinter ☰.
+PC: right or middle mouse button (or Shift + drag) pans the view, the mouse wheel zooms, Q/E rotates, T toggles the top view, 1–5 switches sections, G toggles the grid, V picks Select. Objects: R rotates (Shift+R back), [ and ] size or brush size, Del deletes, Ctrl+D duplicates, Esc clears the selection. Mobile: pan and zoom with two fingers, file functions are behind ☰.
 
-## Lokal testen
+## Testing locally
 
-Weil das Spiel JavaScript-Module nutzt, funktioniert ein Doppelklick auf `index.html` nicht. Starte im Projektordner einen kleinen Webserver, zum Beispiel:
+Because the game uses JavaScript modules, double-clicking `index.html` does not work. Start a small web server in the project folder, for example:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Dann im Browser `http://localhost:8000` öffnen.
+Then open `http://localhost:8000` in the browser.
 
-## Anpassen
+## Customizing
 
-- `js/props.js`: Objekt-Katalog des Editors (Geometrie, Vorschaubilder); `js/land.js`: selbst gebaute Landschaft (Höhen- und Bodenraster).
-- `js/hq.js`: Effekte der Stufe „Hoch“ (Umgebungsverdeckung, weiche Schatten, Spiegelung, Schlammbrocken, Laubteppich, Wolkenschatten).
-- `js/config.js`: Fahrzeuge (Tempo, Beschleunigung, Grip, Drehrate), Farben, Kachelgröße, Welten, Tageszeiten, Wetter und Grafikstufen.
-- `js/track.js`: Streckengenerator. Der Original-Kurs steht dort als Liste von Rasterzellen (`KENNEY_CELLS`). So kannst du auch eigene Kurse eintragen.
-- `tools/make_textures.py`: erzeugt die Landschafts-Texturen in `assets/` neu (benötigt Python mit `numpy`, `opencv-python` und `pillow`).
+- `js/props.js`: the editor's object catalog (geometry, thumbnails); `js/land.js`: self-built landscape (height and ground grid).
+- `js/hq.js`: effects of the "High" level (ambient occlusion, soft shadows, reflections, mud chunks, leaf carpet, cloud shadows).
+- `js/config.js`: vehicles (speed, acceleration, grip, turn rate), colors, tile size, worlds, times of day, weather and graphics levels.
+- `js/track.js`: track generator. The original circuit is stored there as a list of grid cells (`KENNEY_CELLS`), so you can add your own circuits too.
+- `js/maps.js`: the ready-made tracks (tile path, heights, theme and fixed objects).
+- `tools/make_textures.py`: regenerates the landscape textures in `assets/` (needs Python with `numpy`, `opencv-python` and `pillow`).
 
-## Dateien
+## Files
 
 ```
-index.html            Startseite mit Menüs und HUD
-css/style.css         Aussehen der Oberfläche
-js/main.js            Start, Renderer, Bloom-Effekt
-js/game.js            Spielablauf, Einzelspieler, Multiplayer-Logik
-js/editor.js          Strecken-Editor
-js/maps.js            fertige Strecken (Kachelweg + Thema, Deko wird daraus erzeugt)
-js/kenney.js          lädt Kenneys Modelle, färbt Fahrzeuge um, Vorschaubilder
-js/track.js           Kachel-Streckengenerator, Kollisionsdaten, Kachel-Meshes
-js/world.js           Gelände, Wasser, Himmel, Licht, Pflanzen, Deko
-js/scenery.js         Wasserfall, Schlammgrube, Bahn mit Zug, Kirschblüten, Randsteine, Fahrbahn-Schriften
-js/car.js             Fahrzeuge und Fahrphysik (nach Kenneys vehicle.gd)
-js/camera.js          Kenney-Kamera und weitere Kameras
-js/ai.js              KI-Fahrer
-js/weather.js         Regen, Gewitter, Schnee, Nebel, Blätter, Glühwürmchen …
-js/screenfx.js        Tropfen und Frost auf dem Bildschirm
-js/vegetation.js      Bäume, Gras, Felsen
-js/effects.js         Rauch, Funken, Reifenspuren
-js/net.js             Multiplayer (PeerJS)
+index.html            start page with menus and HUD
+css/style.css         look of the interface
+js/main.js            startup, renderer, post effects
+js/game.js            game flow, single player, multiplayer logic
+js/editor.js          track editor
+js/maps.js            ready-made tracks (tile path + theme, decoration is generated from it)
+js/kenney.js          loads Kenney's models, paint jobs and damage, thumbnails
+js/track.js           tile track generator, collision data, bridges, tile meshes
+js/world.js           terrain, water, sky, light, plants, decoration
+js/scenery.js         waterfall, mud pit, railway with train, cherry blossoms, kerbs, road markings
+js/car.js             vehicles and driving physics (based on Kenney's vehicle.gd)
+js/camera.js          Kenney camera and other cameras
+js/ai.js              AI drivers
+js/weather.js         rain, thunderstorms, snow, fog, leaves, fireflies …
+js/screenfx.js        drops and frost on the screen
+js/vegetation.js      trees, grass, rocks
+js/effects.js         smoke, sparks, skid marks
+js/net.js             multiplayer (PeerJS)
+js/hq.js              effects of the "High" level (AO, soft shadows, reflections, mud chunks, leaf carpet)
+js/props.js           object catalog of the editor
+js/land.js            self-built landscape (height and ground grid)
 js/ui.js, input.js, audio.js, assets.js, util.js
-kenney/               Modelle, Textur, Sounds und Rauch-Sprite aus dem Starter Kit Racing
-lib/                  three.js und PeerJS (lokal eingebunden)
-assets/               Landschafts-Texturen (prozedural erzeugt)
+kenney/               models, texture, sounds and smoke sprite from Starter Kit Racing
+lib/                  three.js and PeerJS (bundled locally)
+assets/               landscape textures (procedurally generated)
 ```
 
-## Lizenzen
+## Licenses
 
-- Fahrzeuge, Streckenkacheln, Sounds und Rauch-Sprite: [Kenney – Starter Kit Racing](https://github.com/KenneyNL/Starter-Kit-Racing), **CC0** (gemeinfrei, siehe `kenney/LICENSE.txt`). Die Fahrphysik und Kamera sind an den MIT-lizenzierten Code des Kits angelehnt.
-- Schriften [Russo One](https://fonts.google.com/specimen/Russo+One) und [Exo 2](https://fonts.google.com/specimen/Exo+2) – SIL Open Font License, lokal eingebettet (`assets/fonts/OFL.txt`), dadurch keine Verbindung zu Google Fonts nötig.
-- [three.js](https://threejs.org) – MIT-Lizenz (`lib/three-LICENSE.txt`)
-- [PeerJS](https://peerjs.com) – MIT-Lizenz (`lib/peerjs-LICENSE.txt`)
-- Die Landschafts-Texturen wurden mit `tools/make_textures.py` selbst erzeugt und dürfen frei verwendet werden.
+- Vehicles, track tiles, sounds and smoke sprite: [Kenney – Starter Kit Racing](https://github.com/KenneyNL/Starter-Kit-Racing), **CC0** (public domain, see `kenney/LICENSE.txt`). The driving physics and camera are based on the kit's MIT-licensed code.
+- Fonts [Russo One](https://fonts.google.com/specimen/Russo+One) and [Exo 2](https://fonts.google.com/specimen/Exo+2) – SIL Open Font License, embedded locally (`assets/fonts/OFL.txt`), so no connection to Google Fonts is needed.
+- [three.js](https://threejs.org) – MIT license (`lib/three-LICENSE.txt`)
+- [PeerJS](https://peerjs.com) – MIT license (`lib/peerjs-LICENSE.txt`)
+- The landscape textures were generated with `tools/make_textures.py` and may be used freely.

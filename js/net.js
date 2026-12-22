@@ -53,15 +53,15 @@ function randomCode(n = 5) {
 export function netErrorText(err) {
   const t = err && err.type;
   switch (t) {
-    case 'peer-unavailable': return 'Raum nicht gefunden. Stimmt der Code?';
+    case 'peer-unavailable': return 'Room not found. Is the code correct?';
     case 'network': case 'server-error': case 'socket-error': case 'socket-closed':
-      return 'Keine Verbindung zum Vermittlungs-Server (PeerJS). Internet prüfen oder später erneut versuchen.';
-    case 'browser-incompatible': return 'Dieser Browser unterstützt kein WebRTC.';
-    case 'unavailable-id': return 'Raum-Code ist schon vergeben – bitte erneut versuchen.';
-    case 'disconnected': return 'Verbindung getrennt.';
+      return 'Cannot reach the matchmaking server (PeerJS). Check your internet connection or try again later.';
+    case 'browser-incompatible': return 'This browser does not support WebRTC.';
+    case 'unavailable-id': return 'That room code is already taken – please try again.';
+    case 'disconnected': return 'Disconnected.';
     default:
-      if (err && err.message === 'timeout') return 'Zeitüberschreitung beim Verbinden.';
-      return (err && err.message) || 'Unbekannter Netzwerkfehler.';
+      if (err && err.message === 'timeout') return 'Connection timed out.';
+      return (err && err.message) || 'Unknown network error.';
   }
 }
 
@@ -133,7 +133,7 @@ export class Net {
   accept(conn) {
     conn.on('open', () => {
       if (this.conns.size >= CONFIG.MAX_PLAYERS - 1) {
-        conn.send({ t: 'reject', reason: 'Der Raum ist voll.' });
+        conn.send({ t: 'reject', reason: 'The room is full.' });
         setTimeout(() => conn.close(), 400);
         return;
       }
@@ -144,7 +144,7 @@ export class Net {
       conn.on('close', () => {
         if (this.conns.get(id) === conn) { this.conns.delete(id); this.emit('leave', id); }
       });
-      conn.on('error', (e) => console.warn('Verbindung zu Spieler', id, e && e.type, e && e.message));
+      conn.on('error', (e) => console.warn('Connection to player', id, e && e.type, e && e.message));
       this.emit('join', id);
     });
   }
@@ -167,7 +167,7 @@ export class Net {
         const join = assembler();
         conn.on('data', (raw) => { const msg = raw && typeof raw === 'object' ? join(raw) : null; if (msg && typeof msg === 'object') this.emit('message', msg, 0); });
         conn.on('close', () => { if (this.hostConn === conn) this.emit('hostLost'); });
-        conn.on('error', (e) => console.warn('Verbindung zum Host', e && e.type, e && e.message));
+        conn.on('error', (e) => console.warn('Connection to host', e && e.type, e && e.message));
       });
       peer.on('error', (err) => {
         if (!done) fail(err);

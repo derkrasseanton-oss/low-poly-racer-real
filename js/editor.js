@@ -28,50 +28,50 @@ const GROUND = { meadow: 0x86b85c, beach: 0xd9c98f, autumn: 0xa9a054, winter: 0x
 
 export const PROP_TOOLS = Object.fromEntries(Object.entries(ITEMS).map(([k, v]) => [k, { label: v.label }]));
 const TERRAIN_TOOLS = {
-  t_up: { label: 'Anheben', icon: '⬆' }, t_down: { label: 'Absenken', icon: '⬇' }, t_smooth: { label: 'Glätten', icon: '≈' },
-  t_flat: { label: 'Ebnen', icon: '▭' }, t_water: { label: 'See graben', icon: '◒' },
+  t_up: { label: 'Raise', icon: '⬆' }, t_down: { label: 'Lower', icon: '⬇' }, t_smooth: { label: 'Smooth', icon: '≈' },
+  t_flat: { label: 'Flatten', icon: '▭' }, t_water: { label: 'Dig lake', icon: '◒' },
 };
 
 const TABS = [
-  { id: 'track', label: 'Strecke', n: 1 }, { id: 'parts', label: 'Teile', n: 2 }, { id: 'terrain', label: 'Gelände', n: 3 },
-  { id: 'deco', label: 'Objekte', n: 4 }, { id: 'world', label: 'Welt', n: 5 },
+  { id: 'track', label: 'Track', n: 1 }, { id: 'parts', label: 'Parts', n: 2 }, { id: 'terrain', label: 'Terrain', n: 3 },
+  { id: 'deco', label: 'Objects', n: 4 }, { id: 'world', label: 'World', n: 5 },
 ];
 
 const HINTS = {
-  draw: 'Ziehen: Straße zeichnen · zurückziehen: wieder löschen · zum Anfang ziehen: Runde schließen · auf der fertigen Strecke ziehen: umleiten',
-  erase: 'Antippen: Kachel entfernen (die Runde wird dort geöffnet)',
-  finish: 'Antippen einer Geraden: Start/Ziel dorthin setzen',
-  ramp: 'Gerade antippen: Sprungschanze setzen oder entfernen',
-  bump: 'Gerade antippen: Bodenwelle setzen (links/Mitte/rechts je nach Stelle)',
-  pad: 'Gerade antippen: Boost-Feld setzen (links/Mitte/rechts je nach Stelle)',
-  piece_erase: 'Antippen: Teil auf dieser Kachel entfernen',
-  surf0: 'Kachel antippen oder darüberziehen: Asphalt',
-  surf1: 'Kachel antippen oder darüberziehen: Schlamm (rutschig, langsamer, macht das Auto dreckig)',
-  surf2: 'Kachel antippen oder darüberziehen: Sand (etwas rutschig)',
-  surf3: 'Kachel antippen oder darüberziehen: Wasserdurchfahrt (nur auf Bodenhöhe, bremst stark, wäscht das Auto)',
-  raise: 'Kachel antippen oder darüberziehen: eine Stufe höher (Steigungen entstehen automatisch auf Geraden)',
-  lower: 'Kachel antippen oder darüberziehen: eine Stufe tiefer',
-  tents: 'Freie Kachel antippen: Zeltplatz setzen, nochmal antippen: drehen',
-  deco_erase: 'Antippen: Objekt oder Zeltplatz in der Nähe entfernen',
-  hill: 'Antippen: Hügel aufschütten (Größe unten einstellen)',
-  valley: 'Antippen: Senke graben (mit Wasser, wenn sie tief genug ist)',
-  hill_erase: 'Antippen: Hügel oder Senke entfernen',
+  draw: 'Drag: draw road · drag back: delete again · drag to the start: close the loop · drag across a straight: bridge · drag along the finished track: reroute',
+  erase: 'Tap: remove tile (the loop is opened there)',
+  finish: 'Tap a straight: move start/finish there',
+  ramp: 'Tap a straight: add or remove a jump ramp',
+  bump: 'Tap a straight: add a speed bump (left/middle/right depending on where you tap)',
+  pad: 'Tap a straight: add a boost pad (left/middle/right depending on where you tap)',
+  piece_erase: 'Tap: remove the part on this tile',
+  surf0: 'Tap or drag over tiles: asphalt',
+  surf1: 'Tap or drag over tiles: mud (slippery, slower, gets the car dirty)',
+  surf2: 'Tap or drag over tiles: sand (a bit slippery)',
+  surf3: 'Tap or drag over tiles: water crossing (ground level only, slows a lot, washes the car)',
+  raise: 'Tap or drag over tiles: one level higher (slopes are created automatically on straights)',
+  lower: 'Tap or drag over tiles: one level lower',
+  tents: 'Tap a free tile: place a tent site, tap again: rotate',
+  deco_erase: 'Tap: remove a nearby object or tent site',
+  hill: 'Tap: raise a hill (set the size below)',
+  valley: 'Tap: dig a hollow (fills with water if deep enough)',
+  hill_erase: 'Tap: remove a hill or hollow',
 };
-for (const k in PROP_TOOLS) HINTS[k] = `Klicken: ${PROP_TOOLS[k].label} setzen · ziehen: mehrere setzen · R drehen · [ ] Größe`;
+for (const k in PROP_TOOLS) HINTS[k] = `Click: place ${PROP_TOOLS[k].label} · drag: place several · R rotate · [ ] size`;
 Object.assign(HINTS, {
-  select: 'Objekt anklicken: auswählen · ziehen: verschieben · R drehen · Entf löschen · Strg+D duplizieren',
-  obj_erase: 'Klicken oder ziehen: Objekte unter dem Pinsel löschen',
-  t_up: 'Gedrückt halten: Gelände anheben · Pinselgröße mit [ und ]', t_down: 'Gedrückt halten: Gelände absenken',
-  t_smooth: 'Gedrückt halten: Kanten und Spitzen glätten', t_flat: 'Gedrückt halten: auf die Höhe des Startpunkts ebnen',
-  t_water: 'Gedrückt halten: Mulde bis unter den Wasserspiegel graben – es entsteht ein See',
+  select: 'Click an object: select · drag: move · R rotate · Del delete · Ctrl+D duplicate',
+  obj_erase: 'Click or drag: delete objects under the brush',
+  t_up: 'Hold: raise terrain · brush size with [ and ]', t_down: 'Hold: lower terrain',
+  t_smooth: 'Hold: smooth edges and peaks', t_flat: 'Hold: flatten to the height where you started',
+  t_water: 'Hold: dig below the water level – a lake appears',
 });
-for (const pd of PAINTS) if (pd) HINTS[`paint${pd.id}`] = `Malen: ${pd.label}`;
-HINTS.paint0 = 'Malen: gemalte Bodenfarbe entfernen';
+for (const pd of PAINTS) if (pd) HINTS[`paint${pd.id}`] = `Paint: ${pd.label}`;
+HINTS.paint0 = 'Paint: remove painted ground';
 
 // ------------------------------------------------------------ Datenmodell
 export function emptyData() {
   return {
-    name: 'Meine Strecke', path: [], closed: false, finish: null, pieces: {}, levels: {}, surfs: {}, tents: [], props: [], hills: [],
+    name: 'My Track', path: [], closed: false, finish: null, pieces: {}, levels: {}, surfs: {}, tents: [], props: [], hills: [],
     world: { biome: 'meadow', time: 'day', weather: 'clear' }, nature: 1, hilly: 1, land: { manual: true },
   };
 }
@@ -127,11 +127,11 @@ function autoFinish(tiles) {
 
 /** Editor-Daten -> spielbares Layout (oder Fehlermeldung) */
 export function dataToLayout(d) {
-  if (!d.closed || d.path.length < 6) return { error: d.path.length && !d.closed ? 'Die Strecke ist noch nicht geschlossen – zeichne zurück zum Anfang.' : 'Zeichne zuerst eine Strecke (mindestens 6 Kacheln).' };
+  if (!d.closed || d.path.length < 6) return { error: d.path.length && !d.closed ? 'The track isn\'t closed yet – draw back to the start.' : 'Draw a track first (at least 6 tiles).' };
   const tiles = analyzeCells(d.path);
   let fi = d.finish ? d.path.findIndex((c) => same(c, d.finish)) : -1;
   if (fi < 0 || tiles[fi].type !== 'S') fi = autoFinish(tiles);
-  if (fi < 0) return { error: 'Für Start/Ziel braucht die Strecke mindestens eine gerade Kachel.' };
+  if (fi < 0) return { error: 'The track needs at least one straight tile for the start/finish.' };
   const cells = d.path.slice(fi).concat(d.path.slice(0, fi));
   const vk0 = visitKeys(d.path), vk = vk0.slice(fi).concat(vk0.slice(0, fi));
   const idx = new Map();
@@ -148,22 +148,22 @@ export function dataToLayout(d) {
   let lift = null, edges = null;
   if (lv.some((v) => v > 0)) {
     const res = solveLift(analyzeCells(cells), lv);
-    if (res.err) return { error: `Höhe: ${res.err}` };
+    if (res.err) return { error: `Height: ${res.err}` };
     lift = lv; edges = res.edges;
   }
   if (new Set(cells.map(ckey)).size !== cells.length) {
     const cr = checkCrossings(analyzeCells(cells), edges);
-    if (cr.err) return { error: `Kreuzung: ${cr.err}` };
+    if (cr.err) return { error: `Crossing: ${cr.err}` };
   }
   const sf = cells.map((c) => ((d.surfs && d.surfs[ckey(c)]) | 0));
   const L = sanitizeLayout({ name: d.name, cells, bumps, ramps, pads, lift, surf: sf.some((v) => v) ? sf : null, deco: d.tents, props: d.props, hills: d.hills, nature: d.nature, hilly: d.hilly, land: d.land || null });
-  if (!L) return { error: 'Die Strecke ist ungültig.' };
+  if (!L) return { error: 'The track is invalid.' };
   return { layout: L };
 }
 
 export function layoutToData(L, name) {
   const d = emptyData();
-  d.name = name || L.name || 'Meine Strecke';
+  d.name = name || L.name || 'My Track';
   d.path = L.cells.map((c) => [c[0], c[1]]);
   d.closed = true;
   d.finish = [L.cells[0][0], L.cells[0][1]];
@@ -193,7 +193,7 @@ function decodeCode(text) {
   text = String(text || '').trim();
   if (text.startsWith('{')) return JSON.parse(text);
   const m = text.match(/LPR1-([A-Za-z0-9_-]+)/);
-  if (!m) throw new Error('kein Strecken-Code');
+  if (!m) throw new Error('not a track code');
   let b = m[1].replace(/-/g, '+').replace(/_/g, '/');
   while (b.length % 4) b += '=';
   const s = atob(b);
@@ -211,10 +211,10 @@ export function codeToData(text) {
   const d = emptyData();
   if (Array.isArray(o.cells)) { // ein Layout (JSON) wurde eingefügt
     const L = sanitizeLayout(o);
-    if (!L) throw new Error('ungültig');
+    if (!L) throw new Error('invalid');
     return layoutToData(L, o.name);
   }
-  d.name = String(o.n || 'Importierte Strecke').replace(/[<>]/g, '').slice(0, 24);
+  d.name = String(o.n || 'Imported Track').replace(/[<>]/g, '').slice(0, 24);
   d.path = (Array.isArray(o.p) ? o.p : []).filter((c) => Array.isArray(c) && Number.isInteger(c[0]) && Number.isInteger(c[1])).slice(0, 400).map((c) => [c[0], c[1]]);
   for (let k = 1; k < d.path.length; k++) if (!adj(d.path[k - 1], d.path[k])) { d.path = d.path.slice(0, k); break; }
   d.closed = !!o.c && d.path.length >= 4 && adj(d.path[0], d.path[d.path.length - 1]);
@@ -862,18 +862,18 @@ export class Editor {
     if (t === 'erase') return this.eraseCell(cell);
     if (t === 'finish') {
       const tl = this.tileAt(cell);
-      if (!d.closed) return this.toast('Schließe zuerst die Runde.');
-      if (!tl) return this.toast('Tippe auf eine Kachel der Strecke.');
-      if (tl.type !== 'S') return this.toast('Start/Ziel geht nur auf einer Geraden.');
+      if (!d.closed) return this.toast('Close the loop first.');
+      if (!tl) return this.toast('Tap a tile of the track.');
+      if (tl.type !== 'S') return this.toast('The start/finish only works on a straight.');
       this.snapshot(); d.finish = [cell[0], cell[1]];
       delete d.pieces[ckey(cell)];
       return this.rebuild();
     }
     if (t === 'ramp' || t === 'bump' || t === 'pad') {
       const tl = this.tileAt(cell);
-      if (!tl) return this.toast('Teile kommen auf die Strecke – tippe auf eine Gerade.');
-      if (tl.type !== 'S') return this.toast('Teile gehen nur auf geraden Kacheln.');
-      if (d.finish && same(cell, d.finish)) return this.toast('Auf Start/Ziel ist kein Platz für Teile.');
+      if (!tl) return this.toast('Parts go on the track – tap a straight.');
+      if (tl.type !== 'S') return this.toast('Parts only work on straight tiles.');
+      if (d.finish && same(cell, d.finish)) return this.toast('There\'s no room for parts on the start/finish.');
       const [fx, fz] = DIRS[tl.dout];
       const lat0 = (pt.x - tl.cx) * fz + (pt.z - tl.cz) * -fx;
       const lat = t === 'ramp' ? 0 : Math.abs(lat0) < 1.1 ? 0 : Math.sign(lat0) * (t === 'bump' ? 2.0 : 1.9);
@@ -902,7 +902,7 @@ export class Editor {
       return this.rebuild();
     }
     if (t === 'tents') {
-      if (this.indexOf(cell) >= 0) return this.toast('Zelte kommen neben die Strecke.');
+      if (this.indexOf(cell) >= 0) return this.toast('Tents go next to the track.');
       this.snapshot();
       const i = this.tentAt(cell);
       if (i >= 0) d.tents[i][2] = (d.tents[i][2] + 1) & 3;
@@ -965,7 +965,7 @@ export class Editor {
     if (!g || g.done.has(key) || this.indexOf(cell) < 0) return;
     g.done.add(key);
     const nv = Number(this.tool.slice(4));
-    if (nv === 3 && (d.levels[key] | 0) > 0) { this.toast('Wasser geht nur auf Bodenhöhe.'); return; }
+    if (nv === 3 && (d.levels[key] | 0) > 0) { this.toast('Water only works at ground level.'); return; }
     const cur = d.surfs[key] | 0;
     if (cur === nv) return;
     if (nv) d.surfs[key] = nv; else delete d.surfs[key];
@@ -997,9 +997,9 @@ export class Editor {
     const spacing = (def.sp || 3) * Math.max(0.6, this.place.size);
     if (g.last && Math.hypot(pt.x - g.last.x, pt.z - g.last.z) < spacing) return;
     const c = [Math.round(pt.x / TILE), Math.round(pt.z / TILE)];
-    if (this.indexOf(c) >= 0) { if (!g.last) this.toast('Objekte kommen neben die Strecke, nicht auf die Fahrbahn.'); return; }
+    if (this.indexOf(c) >= 0) { if (!g.last) this.toast('Objects go next to the track, not on the road.'); return; }
     if (this.tentAt(c) >= 0) return;
-    if (d.props.length >= 1500) { this.toast('Maximal 1500 Objekte.'); return; }
+    if (d.props.length >= 1500) { this.toast('Maximum 1500 objects.'); return; }
     const rot = this.place.rndRot ? Math.random() * Math.PI * 2 : (this.place.rot * Math.PI) / 180;
     const sc = clamp(this.place.size * (def.s || 1) * (this.place.rndSize ? 0.85 + Math.random() * 0.3 : 1), 0.5, 4);
     d.props.push([this.tool, Math.round(pt.x * 10) / 10, Math.round(pt.z * 10) / 10, Math.round(rot * 100) / 100, Math.round(sc * 100) / 100]);
@@ -1132,7 +1132,7 @@ export class Editor {
     const d = this.data;
     const k = this.indexOf(cell);
     if (!d.path.length) {
-      if (this.tentAt(cell) >= 0) return this.toast('Dort steht ein Zeltplatz.');
+      if (this.tentAt(cell) >= 0) return this.toast('There\'s a tent site there.');
       this.snapshot();
       d.path = [cell]; d.closed = false; d.finish = null;
       this.gesture = { mode: 'extend', last: cell, changed: true };
@@ -1147,14 +1147,14 @@ export class Editor {
         this.gesture = { mode: 'extend', last: cell, changed: true };
         return this.rebuild();
       }
-      return this.toast('Zeichne am Ende weiter (gelber Punkt) – oder „Neu“ für eine neue Strecke.');
+      return this.toast('Continue drawing at the end (yellow dot) – or “New” for a new track.');
     }
     if (k >= 0) {
       this.snapshot();
       this.gesture = { mode: 'reroute', a: k, detour: [], last: cell };
       return;
     }
-    this.toast('Zum Umleiten auf der Strecke anfangen und zu einer anderen Stelle der Strecke ziehen.');
+    this.toast('To reroute, start on the track and drag to another point of the track.');
   }
 
   drawStep(c) {
@@ -1176,12 +1176,12 @@ export class Editor {
           d.finish = f >= 0 ? [d.path[f][0], d.path[f][1]] : null;
         }
         this.gesture = { mode: 'done', changed: true };
-        this.toast('Runde geschlossen! Mit „Testen“ kannst du sie fahren.');
+        this.toast('Loop closed! Press “Test” to drive it.');
         return false;
       }
       // nach einer Kreuzung geht es geradeaus weiter (die Kachel danach liegt auf Brückenhöhe)
       if (g.crossDir != null) {
-        if (dirOf(d.path[n - 1], c) !== g.crossDir) { if (!g.warned) { this.toast('Nach einer Kreuzung geht es erst geradeaus weiter.'); g.warned = true; } return false; }
+        if (dirOf(d.path[n - 1], c) !== g.crossDir) { if (!g.warned) { this.toast('After a crossing, the track continues straight first.'); g.warned = true; } return false; }
         if (this.indexOf(c) >= 0 || this.tentAt(c) >= 0) return false;
         d.path.push(c);
         if (g.crossLv) d.levels[visitKeys(d.path)[d.path.length - 1]] = g.crossLv;
@@ -1195,7 +1195,7 @@ export class Editor {
         const cnt = d.path.filter((p) => same(p, c)).length;
         const straight = kk > 0 && kk < n - 1 && dirOf(d.path[kk - 1], c) === dirOf(c, d.path[kk + 1]);
         if (cnt !== 1 || !straight || dirOf(d.path[kk - 1], c) % 2 === dir % 2) {
-          if (!g.warned) { this.toast('Kreuzen geht nur quer über eine gerade Kachel.'); g.warned = true; }
+          if (!g.warned) { this.toast('You can only cross a straight tile at a right angle.'); g.warned = true; }
           return false;
         }
         d.path.push(c);
@@ -1204,10 +1204,10 @@ export class Editor {
         if (hi > lo) d.levels[ckey(c) + '~'] = hi; else { d.levels[ckey(c)] = 0; d.levels[ckey(c) + '~'] = 1; }
         g.crossDir = dir; g.crossLv = d.levels[ckey(c) + '~'];
         g.last = c; g.changed = true;
-        this.toast('Brücke gebaut! Die Geraden davor und danach steigen an – dort keine Kurve direkt an die Brücke setzen.');
+        this.toast('Bridge built! The straights before and after it slope up – don\'t put a corner right next to the bridge.');
         return true;
       }
-      if (this.tentAt(c) >= 0) { this.toast('Dort steht ein Zeltplatz.'); return false; }
+      if (this.tentAt(c) >= 0) { this.toast('There\'s a tent site there.'); return false; }
       if (d.path.length >= 300) return false;
       d.path.push(c);
       g.last = c; g.changed = true;
@@ -1244,13 +1244,13 @@ export class Editor {
       for (let k = a; ; k = (k + 1) % n) { res.push(P[k]); if (k === b) break; }
       res.push(...det.slice().reverse());
     }
-    if (res.length < 4) { this.toast('So würde die Runde zu kurz.'); return; }
+    if (res.length < 4) { this.toast('That would make the loop too short.'); return; }
     const keep = new Set(res.map(ckey));
     for (const k of Object.keys(d.pieces)) if (!keep.has(k)) delete d.pieces[k];
     d.path = res;
     if (d.finish && !keep.has(ckey(d.finish))) d.finish = null;
     if (!d.finish) { const ti = analyzeCells(res); const fi = autoFinish(ti); d.finish = fi >= 0 ? [res[fi][0], res[fi][1]] : null; }
-    this.toast('Strecke umgeleitet.');
+    this.toast('Track rerouted.');
   }
 
   eraseCell(cell) {
@@ -1278,7 +1278,7 @@ export class Editor {
     }
     if (g && g.mode === 'objerase' && !g.changed) this.dropSnapshot();
     if (g && g.mode === 'move') { this.gesture = null; this.renderInspector(); this.updateStatus(); return; }
-    if (g && g.mode === 'reroute') { if (g.detour.length) this.toast('Zum Umleiten musst du wieder auf der Strecke ankommen.'); this.dropSnapshot(); }
+    if (g && g.mode === 'reroute') { if (g.detour.length) this.toast('To reroute, you have to end up back on the track.'); this.dropSnapshot(); }
     else if (g && (g.mode === 'extend' || g.mode === 'level' || g.mode === 'surf') && !g.changed) this.dropSnapshot();
     this.gesture = null;
     this.rebuild();
@@ -1379,7 +1379,7 @@ export class Editor {
       if (!b) return;
       this.command(b.dataset.ed, b);
     });
-    $('ed-name').addEventListener('input', (e) => { this.data.name = e.target.value.replace(/[<>]/g, '').slice(0, 24) || 'Meine Strecke'; this.autosave(); });
+    $('ed-name').addEventListener('input', (e) => { this.data.name = e.target.value.replace(/[<>]/g, '').slice(0, 24) || 'My Track'; this.autosave(); });
     $('ed-panel').addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -1472,7 +1472,7 @@ export class Editor {
     const p = this.pick(e.clientX, e.clientY);
     if (!p) return;
     this.hoverCell = p.cell; this.hoverPoint = p;
-    const ce = $('ed-coords'); if (ce) ce.textContent = `X ${p.x.toFixed(0)} · Z ${p.z.toFixed(0)} · Höhe ${((p.y ?? this.terrainY(p.x, p.z)) - BASE_Y).toFixed(1)} m`;
+    const ce = $('ed-coords'); if (ce) ce.textContent = `X ${p.x.toFixed(0)} · Z ${p.z.toFixed(0)} · Height ${((p.y ?? this.terrainY(p.x, p.z)) - BASE_Y).toFixed(1)} m`;
     if (this.pendingDown && this.pendingDown.id === e.pointerId) {
       clearTimeout(this.pendingT);
       const pd = this.pendingDown; this.pendingDown = null;
@@ -1538,22 +1538,22 @@ export class Editor {
     let h = '';
     const d = this.data;
     if (this.tab === 'track') {
-      h = `${H('Strecke zeichnen')}<div class="ed-tools">${T('draw', 'Zeichnen', '✎')}${T('erase', 'Löschen', '⌫')}${T('finish', 'Start/Ziel', '🏁')}</div>
-        ${H('Vorlagen & Werkzeuge')}<div class="ed-acts">${A('template', 'Fertige Strecke laden')}${A('reverse', 'Richtung umkehren')}${A('random', 'Zufallsstrecke')}${A('original', 'Kenney-Original')}${A('clear', 'Alles leeren', 'danger')}</div>`;
+      h = `${H('Draw track')}<div class="ed-tools">${T('draw', 'Draw', '✎')}${T('erase', 'Delete', '⌫')}${T('finish', 'Start/Finish', '🏁')}</div>
+        ${H('Templates & tools')}<div class="ed-acts">${A('template', 'Load ready-made track')}${A('reverse', 'Reverse direction')}${A('random', 'Random track')}${A('original', 'Kenney original')}${A('clear', 'Clear everything', 'danger')}</div>`;
     } else if (this.tab === 'parts') {
-      h = `${H('Streckenteile')}<div class="ed-tools">${T('ramp', 'Rampe', '◢')}${T('bump', 'Bodenwelle', '〰')}${T('pad', 'Boost', '»')}${T('raise', 'Höher', '⬆')}${T('lower', 'Tiefer', '⬇')}${T('piece_erase', 'Entfernen', '⌫')}</div>
-        ${H('Belag')}<div class="ed-tools">${T('surf0', 'Asphalt', '<b class="sw" style="background:#3d4048"></b>')}${T('surf1', 'Schlamm', '<b class="sw" style="background:#6b4a2c"></b>')}${T('surf2', 'Sand', '<b class="sw" style="background:#e2cf98"></b>')}${T('surf3', 'Wasser', '<b class="sw" style="background:#2fb5c2"></b>')}</div>
-        <p class="ed-note">Teile kommen auf flache, gerade Kacheln. Mit Höher/Tiefer baust du Hochstraßen: Steigungen entstehen automatisch auf Geraden, Kurven bleiben flach.</p>`;
+      h = `${H('Track parts')}<div class="ed-tools">${T('ramp', 'Ramp', '◢')}${T('bump', 'Speed bump', '〰')}${T('pad', 'Boost', '»')}${T('raise', 'Higher', '⬆')}${T('lower', 'Lower', '⬇')}${T('piece_erase', 'Remove', '⌫')}</div>
+        ${H('Surface')}<div class="ed-tools">${T('surf0', 'Asphalt', '<b class="sw" style="background:#3d4048"></b>')}${T('surf1', 'Mud', '<b class="sw" style="background:#6b4a2c"></b>')}${T('surf2', 'Sand', '<b class="sw" style="background:#e2cf98"></b>')}${T('surf3', 'Water', '<b class="sw" style="background:#2fb5c2"></b>')}</div>
+        <p class="ed-note">Parts go on flat, straight tiles. Use Higher/Lower to build elevated roads: slopes are created automatically on straights, corners stay flat. Draw across a straight to build a bridge.</p>`;
     } else if (this.tab === 'terrain') {
       const man = this.manual;
       const sw = (c) => `<b class="sw" style="background:#${c.toString(16).padStart(6, '0')}"></b>`;
-      h = `${H('Landschaft')}<div class="ed-seg"><button type="button" class="${man ? 'on' : ''}" data-land="1">Selbst bauen</button><button type="button" class="${man ? '' : 'on'}" data-land="0">Automatisch</button></div>
-        <p class="ed-note">${man ? 'Nur was du baust: kein Zufallsgelände, keine automatischen Bäume, Felsen, Zäune oder Zuschauer.' : 'Das Spiel ergänzt Hügel, Bäume und Deko zufällig. Deine Formen und Farben kommen dazu.'}</p>
-        ${H('Formen')}<div class="ed-tools">${Object.entries(TERRAIN_TOOLS).map(([k, v]) => T(k, v.label, v.icon)).join('')}${T('hill', 'Hügel', '⛰')}${T('valley', 'Senke', '◡')}${T('hill_erase', 'Hügel weg', '⌫')}</div>
-        ${H('Boden malen')}<div class="ed-tools">${PAINTS.filter(Boolean).map((pd) => T(`paint${pd.id}`, pd.label, sw(pd.color))).join('')}${T('paint0', 'Farbe weg', '⌫')}</div>
-        ${man ? '' : `<label class="ed-slider">Automatische Natur <input type="range" min="0" max="160" step="10" value="${Math.round(d.nature * 100)}" data-field="nature"><b>${Math.round(d.nature * 100)} %</b></label>
-        <label class="ed-slider">Hügelige Landschaft <input type="range" min="0" max="250" step="10" value="${Math.round(d.hilly * 100)}" data-field="hilly"><b>${Math.round(d.hilly * 100)} %</b></label>`}
-        <div class="ed-acts">${A('land_reset', 'Gelände zurücksetzen', 'danger')}</div>`;
+      h = `${H('Landscape')}<div class="ed-seg"><button type="button" class="${man ? 'on' : ''}" data-land="1">Build it yourself</button><button type="button" class="${man ? '' : 'on'}" data-land="0">Automatic</button></div>
+        <p class="ed-note">${man ? 'Only what you build: no random terrain, no automatic trees, rocks, fences or spectators.' : 'The game adds random hills, trees and decoration. Your shapes and colors are added on top.'}</p>
+        ${H('Shapes')}<div class="ed-tools">${Object.entries(TERRAIN_TOOLS).map(([k, v]) => T(k, v.label, v.icon)).join('')}${T('hill', 'Hill', '⛰')}${T('valley', 'Hollow', '◡')}${T('hill_erase', 'Remove hill', '⌫')}</div>
+        ${H('Paint ground')}<div class="ed-tools">${PAINTS.filter(Boolean).map((pd) => T(`paint${pd.id}`, pd.label, sw(pd.color))).join('')}${T('paint0', 'Erase paint', '⌫')}</div>
+        ${man ? '' : `<label class="ed-slider">Automatic nature <input type="range" min="0" max="160" step="10" value="${Math.round(d.nature * 100)}" data-field="nature"><b>${Math.round(d.nature * 100)} %</b></label>
+        <label class="ed-slider">Hilly landscape <input type="range" min="0" max="250" step="10" value="${Math.round(d.hilly * 100)}" data-field="hilly"><b>${Math.round(d.hilly * 100)} %</b></label>`}
+        <div class="ed-acts">${A('land_reset', 'Reset terrain', 'danger')}</div>`;
     } else if (this.tab === 'deco') {
       if (!this.cat) this.cat = 'nature';
       const thumb = (k) => {
@@ -1562,13 +1562,13 @@ export class Editor {
         return itemThumb(this.renderer, k, extra) || '';
       };
       const items = Object.entries(ITEMS).filter(([, v]) => v.cat === this.cat && !v.hidden);
-      h = `<div class="ed-tools two">${T('select', 'Auswählen', '⬚')}${T('obj_erase', 'Radierer', '⌫')}</div>
+      h = `<div class="ed-tools two">${T('select', 'Select', '⬚')}${T('obj_erase', 'Eraser', '⌫')}</div>
         <div class="ed-cats">${ITEM_CATS.map((c) => `<button type="button" class="${this.cat === c.id ? 'on' : ''}" data-cat="${c.id}">${escapeHTML(c.label)}</button>`).join('')}</div>
         <div class="ed-items">${items.map(([k, v]) => `<button type="button" class="ed-item${this.tool === k ? ' on' : ''}" data-tool="${k}" title="${escapeHTML(v.label)}"><img src="${thumb(k)}" alt=""><span>${escapeHTML(v.label)}</span></button>`).join('')}</div>`;
     } else if (this.tab === 'world') {
       const seg = (k, map) => `<div class="ed-seg">${Object.entries(map).map(([v, o]) => `<button type="button" class="${d.world[k] === v ? 'on' : ''}" data-set="${k}:${v}">${escapeHTML(o.label)}</button>`).join('')}</div>`;
-      h = `${H('Welt')}${seg('biome', BIOMES)}${H('Tageszeit')}${seg('time', TIMES)}${H('Wetter')}${seg('weather', WEATHERS)}
-        <p class="ed-note">So sieht die Welt beim Testen aus. Im Rennmenü kannst du Welt und Wetter trotzdem frei wählen.</p>`;
+      h = `${H('World')}${seg('biome', BIOMES)}${H('Time of day')}${seg('time', TIMES)}${H('Weather')}${seg('weather', WEATHERS)}
+        <p class="ed-note">This is how the world looks when testing. You can still choose any world and weather in the race menu.</p>`;
     }
     if (!this.wideUI()) h += '<div id="ed-insp-inline" class="ed-insp-inline"></div>';
     $('ed-panel').innerHTML = h;
@@ -1586,32 +1586,32 @@ export class Editor {
     const C = (label, key, on) => `<label class="ed-check"><input type="checkbox" data-plc="${key}" ${on ? 'checked' : ''}><span>${escapeHTML(label)}</span></label>`;
     let h = '';
     if (TERRAIN_TOOLS[t] || /^paint\d$/.test(t) || t === 'hill' || t === 'valley') {
-      h = `<h3 class="ed-h">Pinsel</h3>${R('Größe', 'data-brush="r"', 2, 40, this.brush.r, ' m')}`;
-      if (!/^paint/.test(t)) h += t === 'hill' || t === 'valley' ? R('Höhe', 'data-brush="h"', 1, 16, this.brush.h, ' m') : R('Stärke', 'data-brush="k"', 5, 100, Math.round(this.brush.k * 100), ' %', 5);
-      h += `<p class="ed-note">${escapeHTML(HINTS[t] || '')}</p><p class="ed-keys"><kbd>[</kbd> <kbd>]</kbd> Pinselgröße</p>`;
+      h = `<h3 class="ed-h">Brush</h3>${R('Size', 'data-brush="r"', 2, 40, this.brush.r, ' m')}`;
+      if (!/^paint/.test(t)) h += t === 'hill' || t === 'valley' ? R('Height', 'data-brush="h"', 1, 16, this.brush.h, ' m') : R('Strength', 'data-brush="k"', 5, 100, Math.round(this.brush.k * 100), ' %', 5);
+      h += `<p class="ed-note">${escapeHTML(HINTS[t] || '')}</p><p class="ed-keys"><kbd>[</kbd> <kbd>]</kbd> brush size</p>`;
     } else if (PROP_TOOLS[t] && t !== 'tents') {
       const def = ITEMS[t];
       h = `<h3 class="ed-h">${escapeHTML(def.label)}</h3>
-        ${R('Drehung', 'data-pl="rot"', 0, 345, this.place.rot, '°', 15)}${C('Zufällig drehen', 'rndRot', this.place.rndRot)}
-        ${R('Größe', 'data-pl="size"', 50, 250, Math.round(this.place.size * 100), ' %', 5)}${C('Größe leicht variieren', 'rndSize', this.place.rndSize)}
-        <p class="ed-keys"><kbd>R</kbd> drehen · <kbd>[</kbd> <kbd>]</kbd> Größe · Ziehen setzt mehrere</p>`;
+        ${R('Rotation', 'data-pl="rot"', 0, 345, this.place.rot, '°', 15)}${C('Random rotation', 'rndRot', this.place.rndRot)}
+        ${R('Size', 'data-pl="size"', 50, 250, Math.round(this.place.size * 100), ' %', 5)}${C('Vary size slightly', 'rndSize', this.place.rndSize)}
+        <p class="ed-keys"><kbd>R</kbd> rotate · <kbd>[</kbd> <kbd>]</kbd> size · drag to place several</p>`;
     } else if (t === 'select') {
       const p = this.sel >= 0 ? d.props[this.sel] : null;
       if (p) {
         const def = ITEMS[p[0]] || { label: p[0] };
         const deg = Math.round((((p[3] || 0) * 180) / Math.PI + 360) % 360);
         h = `<h3 class="ed-h">${escapeHTML(def.label)}</h3>
-          ${R('Drehung', 'data-sel="rot"', 0, 359, deg, '°')}${R('Größe', 'data-sel="size"', 50, 400, Math.round((p[4] || 1) * 100), ' %', 5)}
-          <div class="ed-acts">${'<button type="button" class="ed-act" data-act="sel_rot">Drehen 90°</button><button type="button" class="ed-act" data-act="sel_dup">Duplizieren</button><button type="button" class="ed-act danger" data-act="sel_del">Löschen</button>'}</div>
-          <p class="ed-keys"><kbd>R</kbd> drehen · <kbd>Entf</kbd> löschen · <kbd>Strg</kbd>+<kbd>D</kbd> duplizieren</p>`;
-      } else h = '<h3 class="ed-h">Auswählen</h3><p class="ed-note">Klicke ein Objekt an, um es zu verschieben, zu drehen, zu vergrößern oder zu löschen.</p>';
+          ${R('Rotation', 'data-sel="rot"', 0, 359, deg, '°')}${R('Size', 'data-sel="size"', 50, 400, Math.round((p[4] || 1) * 100), ' %', 5)}
+          <div class="ed-acts">${'<button type="button" class="ed-act" data-act="sel_rot">Rotate 90°</button><button type="button" class="ed-act" data-act="sel_dup">Duplicate</button><button type="button" class="ed-act danger" data-act="sel_del">Delete</button>'}</div>
+          <p class="ed-keys"><kbd>R</kbd> rotate · <kbd>Del</kbd> delete · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate</p>`;
+      } else h = '<h3 class="ed-h">Select</h3><p class="ed-note">Click an object to move, rotate, resize or delete it.</p>';
     } else {
       const tiles = this.tiles || [];
       const corners = tiles.filter((x) => x.type === 'C').length;
-      h = `<h3 class="ed-h">Übersicht</h3>
-        <dl class="ed-facts"><dt>Kacheln</dt><dd>${d.path.length}</dd><dt>Kurven</dt><dd>${corners}</dd><dt>Länge</dt><dd>${Math.round(d.path.length * TILE)} m</dd>
-        <dt>Objekte</dt><dd>${d.props.length}</dd><dt>Landschaft</dt><dd>${this.manual ? 'Selbst gebaut' : 'Automatisch'}</dd></dl>
-        <h3 class="ed-h">Tasten</h3><p class="ed-keys"><kbd>1</kbd>–<kbd>5</kbd> Bereiche · <kbd>Q</kbd> <kbd>E</kbd> Ansicht drehen · <kbd>T</kbd> Draufsicht · <kbd>G</kbd> Raster · <kbd>V</kbd> Auswählen · <kbd>Strg</kbd>+<kbd>Z</kbd> rückgängig · <kbd>Strg</kbd>+<kbd>S</kbd> speichern · rechte Maustaste: verschieben</p>`;
+      h = `<h3 class="ed-h">Overview</h3>
+        <dl class="ed-facts"><dt>Tiles</dt><dd>${d.path.length}</dd><dt>Corners</dt><dd>${corners}</dd><dt>Length</dt><dd>${Math.round(d.path.length * TILE)} m</dd>
+        <dt>Objects</dt><dd>${d.props.length}</dd><dt>Landscape</dt><dd>${this.manual ? 'Self-built' : 'Automatic'}</dd></dl>
+        <h3 class="ed-h">Keys</h3><p class="ed-keys"><kbd>1</kbd>–<kbd>5</kbd> sections · <kbd>Q</kbd> <kbd>E</kbd> rotate view · <kbd>T</kbd> top view · <kbd>G</kbd> grid · <kbd>V</kbd> select · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · right mouse button: pan</p>`;
     }
     box.innerHTML = h;
   }
@@ -1637,13 +1637,13 @@ export class Editor {
   updateStatus() {
     const d = this.data;
     let msg;
-    if (!d.path.length) msg = 'Zeichne eine Strecke: Maus oder Finger gedrückt halten und über die Kacheln ziehen.';
-    else if (!d.closed) msg = `Offen: ${d.path.length} Kacheln – zieh vom gelben Punkt zurück zum grünen Punkt, um die Runde zu schließen.`;
+    if (!d.path.length) msg = 'Draw a track: hold the mouse button or your finger and drag across the tiles.';
+    else if (!d.closed) msg = `Open: ${d.path.length} tiles – drag from the yellow dot back to the green dot to close the loop.`;
     else {
       const res = dataToLayout(d);
       const corners = (this.tiles || []).filter((t) => t.type === 'C').length;
       const np = Object.keys(d.pieces).length;
-      msg = res.error ? res.error : this.liftErr ? `Höhe: ${this.liftErr}` : `✓ Runde fertig: ${d.path.length} Kacheln, ${corners} ${corners === 1 ? 'Kurve' : 'Kurven'}, ${np} ${np === 1 ? 'Teil' : 'Teile'}, ${d.props.length} Objekte – bereit zum Testen.`;
+      msg = res.error ? res.error : this.liftErr ? `Height: ${this.liftErr}` : `✓ Loop complete: ${d.path.length} tiles, ${corners} ${corners === 1 ? 'corner' : 'corners'}, ${np} ${np === 1 ? 'part' : 'parts'}, ${d.props.length} objects – ready to test.`;
     }
     $('ed-status').innerHTML = `<b>${escapeHTML(msg)}</b><span>${escapeHTML(HINTS[this.tool] || '')}</span><em id="ed-coords"></em>`;
     $('ed-undo').disabled = !this.undoStack.length;
@@ -1672,7 +1672,7 @@ export class Editor {
       case 'zoomout': return this.zoomAt(1.25, window.innerWidth / 2, window.innerHeight / 2);
       case 'reverse':
         if (d.path.length < 2) return;
-        this.snapshot(); d.path.reverse(); this.flipPieces(); this.rebuild(); return this.toast('Fahrtrichtung umgekehrt.');
+        this.snapshot(); d.path.reverse(); this.flipPieces(); this.rebuild(); return this.toast('Direction reversed.');
       case 'clear':
         if (!d.path.length && !d.props.length && !d.hills.length && !d.tents.length && !(d.land && (d.land.h || d.land.p))) return;
         this.snapshot();
@@ -1726,9 +1726,9 @@ export class Editor {
     const entry = { id, name: this.data.name, data: this.data, updated: Date.now() };
     const i = list.findIndex((t) => t.id === id);
     if (i >= 0) list[i] = entry; else list.unshift(entry);
-    if (!storeTracks(list.slice(0, 60))) { this.toast('Speichern nicht möglich (Speicher voll oder gesperrt).'); return false; }
+    if (!storeTracks(list.slice(0, 60))) { this.toast('Could not save (storage is full or blocked).'); return false; }
     this.currentId = id;
-    if (!silent) this.toast(`„${this.data.name}“ gespeichert.`);
+    if (!silent) this.toast(`“${this.data.name}” saved.`);
     return true;
   }
 
@@ -1749,10 +1749,10 @@ export class Editor {
   hideModal() { $('ed-modal').classList.add('hidden'); this.modalOpen = false; }
 
   showTemplates() {
-    this.showModal(`<h2>Fertige Strecke laden</h2>
-      <p class="hint">Lädt eine fertige Strecke mit ihrer Deko. Du kannst sie danach frei verändern und unter neuem Namen speichern.</p>
+    this.showModal(`<h2>Load ready-made track</h2>
+      <p class="hint">Loads a ready-made track with its decoration. You can then change it freely and save it under a new name.</p>
       <div class="map-grid">${MAPS.map((m) => `<button type="button" class="map-b" data-tpl="${m.id}"><canvas width="192" height="120"></canvas><b>${escapeHTML(m.name)}</b><small>${escapeHTML(m.desc)}</small></button>`).join('')}</div>
-      <div class="row"><button type="button" class="btn ghost" data-ed="close-modal">Schließen</button></div>`);
+      <div class="row"><button type="button" class="btn ghost" data-ed="close-modal">Close</button></div>`);
     const body = $('ed-modal-body');
     body.querySelectorAll('[data-tpl]').forEach((b) => {
       const L = mapLayout(b.dataset.tpl);
@@ -1764,26 +1764,26 @@ export class Editor {
       const M = MAPS.find((m) => m.id === b.dataset.tpl), L = mapLayout(b.dataset.tpl);
       if (!M || !L) return;
       this.snapshot();
-      const nd = layoutToData(L, `${M.name} (eigene)`.slice(0, 24));
+      const nd = layoutToData(L, `${M.name} (custom)`.slice(0, 24));
       nd.world = { ...M.world };
       this.data = nd; this.currentId = null;
       $('ed-name').value = nd.name;
       this.hideModal(); this.frame(); this.renderPanel(); this.rebuild();
-      this.toast(`„${M.name}“ geladen.`);
+      this.toast(`“${M.name}” loaded.`);
     };
   }
 
   showMenu() {
-    this.showModal(`<h2>Strecke</h2>
+    this.showModal(`<h2>Track</h2>
       <label class="ed-lab" for="ed-name2">Name</label><input id="ed-name2" maxlength="24" spellcheck="false" autocomplete="off" value="${escapeHTML(this.data.name)}">
-      <div class="ed-acts"><button type="button" class="btn" data-ed="new">Neu</button><button type="button" class="btn" data-ed="open">Öffnen</button>
-      <button type="button" class="btn primary" data-ed="save">Speichern</button><button type="button" class="btn" data-ed="share">Teilen</button>
-      <button type="button" class="btn" data-ed="import">Import</button><button type="button" class="btn" data-ed="fit">Ganze Strecke</button></div>
-      <p class="hint small">Tipp: Mit zwei Fingern verschieben und zoomen.</p>
-      <div class="row"><button type="button" class="btn ghost" data-ed="close-modal">Schließen</button></div>`);
+      <div class="ed-acts"><button type="button" class="btn" data-ed="new">New</button><button type="button" class="btn" data-ed="open">Open</button>
+      <button type="button" class="btn primary" data-ed="save">Save</button><button type="button" class="btn" data-ed="share">Share</button>
+      <button type="button" class="btn" data-ed="import">Import</button><button type="button" class="btn" data-ed="fit">Whole track</button></div>
+      <p class="hint small">Tip: pan and zoom with two fingers.</p>
+      <div class="row"><button type="button" class="btn ghost" data-ed="close-modal">Close</button></div>`);
     const inp = $('ed-name2');
     inp.addEventListener('input', () => {
-      this.data.name = inp.value.replace(/[<>]/g, '').slice(0, 24) || 'Meine Strecke';
+      this.data.name = inp.value.replace(/[<>]/g, '').slice(0, 24) || 'My Track';
       $('ed-name').value = this.data.name;
       this.autosave();
     });
@@ -1792,10 +1792,10 @@ export class Editor {
 
   showOpen() {
     const list = loadSavedTracks();
-    const rows = list.map((t) => `<li><canvas width="96" height="64" data-prev="${escapeHTML(t.id)}"></canvas><span><b>${escapeHTML(t.name)}</b><small>${new Date(t.updated).toLocaleDateString('de-DE')} · ${t.data.path.length} Kacheln</small></span>
-      <button type="button" class="btn small" data-load="${escapeHTML(t.id)}">Öffnen</button><button type="button" class="btn small ghost" data-del="${escapeHTML(t.id)}" aria-label="Löschen">🗑</button></li>`).join('');
-    this.showModal(`<h2>Strecke öffnen</h2>${list.length ? `<ul class="ed-list">${rows}</ul>` : '<p class="hint">Noch keine gespeicherten Strecken.</p>'}
-      <div class="row"><button type="button" class="btn" data-ed="close-modal">Schließen</button></div>`);
+    const rows = list.map((t) => `<li><canvas width="96" height="64" data-prev="${escapeHTML(t.id)}"></canvas><span><b>${escapeHTML(t.name)}</b><small>${new Date(t.updated).toLocaleDateString('en-GB')} · ${t.data.path.length} tiles</small></span>
+      <button type="button" class="btn small" data-load="${escapeHTML(t.id)}">Open</button><button type="button" class="btn small ghost" data-del="${escapeHTML(t.id)}" aria-label="Delete">🗑</button></li>`).join('');
+    this.showModal(`<h2>Open track</h2>${list.length ? `<ul class="ed-list">${rows}</ul>` : '<p class="hint">No saved tracks yet.</p>'}
+      <div class="row"><button type="button" class="btn" data-ed="close-modal">Close</button></div>`);
     const body = $('ed-modal-body');
     body.querySelectorAll('canvas[data-prev]').forEach((cv) => {
       const t = list.find((x) => x.id === cv.dataset.prev);
@@ -1824,11 +1824,11 @@ export class Editor {
 
   showShare() {
     const code = dataToCode(this.data);
-    this.showModal(`<h2>Strecke teilen</h2>
-      <p class="hint">Schick diesen Code an Freunde. Sie fügen ihn im Editor unter „Import“ ein.</p>
+    this.showModal(`<h2>Share track</h2>
+      <p class="hint">Send this code to your friends. They paste it in the editor under “Import”.</p>
       <textarea class="ed-code" readonly>${escapeHTML(code)}</textarea>
-      <div class="row"><button type="button" class="btn primary" data-share="copy">Code kopieren</button><button type="button" class="btn" data-share="file">Als Datei</button></div>
-      <div class="row"><button type="button" class="btn ghost" data-ed="close-modal">Schließen</button></div>`);
+      <div class="row"><button type="button" class="btn primary" data-share="copy">Copy code</button><button type="button" class="btn" data-share="file">As file</button></div>
+      <div class="row"><button type="button" class="btn ghost" data-ed="close-modal">Close</button></div>`);
     const body = $('ed-modal-body');
     body.onclick = (e) => {
       const b = e.target.closest('button[data-share]');
@@ -1836,14 +1836,14 @@ export class Editor {
       if (b.dataset.share === 'copy') {
         const ta = body.querySelector('textarea');
         ta.select();
-        const ok = () => this.toast('Code kopiert!');
+        const ok = () => this.toast('Code copied!');
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(ok, () => { try { document.execCommand('copy'); ok(); } catch { /* egal */ } });
         else { try { document.execCommand('copy'); ok(); } catch { /* egal */ } }
       } else {
         const blob = new Blob([JSON.stringify({ format: 'low-poly-racer-track', version: 1, code }, null, 1)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `${(this.data.name || 'strecke').replace(/[^\w\- äöüÄÖÜß]/g, '').trim() || 'strecke'}.json`;
+        a.download = `${(this.data.name || 'track').replace(/[^\w\- äöüÄÖÜß]/g, '').trim() || 'track'}.json`;
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 2000);
       }
@@ -1851,11 +1851,11 @@ export class Editor {
   }
 
   showImport() {
-    this.showModal(`<h2>Strecke importieren</h2>
-      <p class="hint">Füge einen Strecken-Code ein oder wähle eine gespeicherte Strecken-Datei.</p>
+    this.showModal(`<h2>Import track</h2>
+      <p class="hint">Paste a track code or choose a saved track file.</p>
       <textarea class="ed-code" placeholder="LPR1-…"></textarea>
-      <div class="row"><button type="button" class="btn primary" data-imp="code">Laden</button><label class="btn file">Datei wählen<input type="file" accept=".json,application/json,text/plain" hidden></label></div>
-      <div class="row"><button type="button" class="btn ghost" data-ed="close-modal">Schließen</button></div>`);
+      <div class="row"><button type="button" class="btn primary" data-imp="code">Load</button><label class="btn file">Choose file<input type="file" accept=".json,application/json,text/plain" hidden></label></div>
+      <div class="row"><button type="button" class="btn ghost" data-ed="close-modal">Close</button></div>`);
     const body = $('ed-modal-body');
     const load = (text) => {
       try {
@@ -1866,8 +1866,8 @@ export class Editor {
         this.data = nd; this.currentId = null;
         $('ed-name').value = nd.name;
         this.hideModal(); this.frame(); this.renderPanel(); this.rebuild();
-        this.toast(`„${nd.name}“ importiert.`);
-      } catch { this.toast('Das ist kein gültiger Strecken-Code.'); }
+        this.toast(`“${nd.name}” imported.`);
+      } catch { this.toast('That is not a valid track code.'); }
     };
     body.onclick = (e) => {
       const b = e.target.closest('button[data-imp]');

@@ -10,12 +10,12 @@ export const H_MIN = -14, H_MAX = 30;
 /** Bodenarten zum Malen (0 = nicht bemalt = Wiese) */
 export const PAINTS = [
   null,
-  { id: 1, key: 'meadow', label: 'Wiese', color: 0x6fae4b, splat: [1, 0, 0, 0], cover: 1 },
-  { id: 2, key: 'flowers', label: 'Blumenwiese', color: 0x9cc25a, splat: [1, 0, 0, 0], cover: 1.1, flowers: 0.75 },
-  { id: 3, key: 'lawn', label: 'Rasen', color: 0x7fc25c, splat: [1, 0, 0, 0], cover: 0 },
-  { id: 4, key: 'dirt', label: 'Erde', color: 0x7a5a3a, splat: [0, 1, 0, 0], cover: 0.06 },
+  { id: 1, key: 'meadow', label: 'Grass', color: 0x6fae4b, splat: [1, 0, 0, 0], cover: 1 },
+  { id: 2, key: 'flowers', label: 'Flower meadow', color: 0x9cc25a, splat: [1, 0, 0, 0], cover: 1.1, flowers: 0.75 },
+  { id: 3, key: 'lawn', label: 'Lawn', color: 0x7fc25c, splat: [1, 0, 0, 0], cover: 0 },
+  { id: 4, key: 'dirt', label: 'Dirt', color: 0x7a5a3a, splat: [0, 1, 0, 0], cover: 0.06 },
   { id: 5, key: 'sand', label: 'Sand', color: 0xd8c48a, splat: [0, 0, 0, 1], cover: 0.03 },
-  { id: 6, key: 'rock', label: 'Fels', color: 0x8a8680, splat: [0, 0, 1, 0], cover: 0 },
+  { id: 6, key: 'rock', label: 'Rock', color: 0x8a8680, splat: [0, 0, 1, 0], cover: 0 },
 ];
 
 const N = LG.n;

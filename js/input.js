@@ -79,8 +79,8 @@ export class Input {
       for (const k of ['slider', 'buttons', 'stick']) this.els.layer.classList.toggle('layout-' + k, this.touchLayout === k);
       if (this.els.hint) {
         this.els.hint.textContent = this.touchLayout === 'stick'
-          ? 'Links: in die gewünschte Richtung ziehen · rechts: Bremse & Drift'
-          : 'Linke Hälfte: lenken · rechte Hälfte: Pedale';
+          ? 'Left: drag in the direction you want to go · right: brake & drift'
+          : 'Left half: steer · right half: pedals';
       }
     }
     this.rects = null;

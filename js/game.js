@@ -25,7 +25,7 @@ const PRJ = {};
 
 function defaultSettings() {
   return {
-    name: `Fahrer${100 + Math.floor(Math.random() * 900)}`,
+    name: `Driver${100 + Math.floor(Math.random() * 900)}`,
     carType: 'pickup',
     carColor: CAR_COLORS[1],
     livery: { ...DEFAULT_LIVERY },
@@ -74,7 +74,14 @@ export function resolveQuality(q, touch) {
   return 'high';
 }
 
-const clean = (s) => String(s || '').replace(/[<>]/g, '').trim().slice(0, 14) || 'Spieler';
+const clean = (s) => String(s || '').replace(/[<>]/g, '').trim().slice(0, 14) || 'Player';
+
+/** 1st, 2nd, 3rd, 4th … */
+function ordinal(n) {
+  const t = n % 100;
+  if (t >= 11 && t <= 13) return `${n}th`;
+  return `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] || 'th'}`;
+}
 
 export class Game {
   constructor(renderer, opts = {}) {
@@ -119,7 +126,7 @@ export class Game {
     this.onCarEvent = (car, type, data) => this.carEvent(car, type, data);
     this.net.on('message', (m, from) => (this.net.isHost ? this.hostMsg(m, from) : this.clientMsg(m)));
     this.net.on('leave', (id) => this.hostLeave(id));
-    this.net.on('hostLost', () => { if (this.mode === 'mp') { this.ui.toast('Verbindung zum Host verloren.', 4000); this.quitToMenu(); } });
+    this.net.on('hostLost', () => { if (this.mode === 'mp') { this.ui.toast('Lost connection to the host.', 4000); this.quitToMenu(); } });
     this.applyRendererQuality();
     window.addEventListener('resize', () => this.resize());
     document.addEventListener('visibilitychange', () => {
@@ -166,7 +173,7 @@ export class Game {
   applyQuality() {
     this.quality = resolveQuality(this.settings.quality, this.touch);
     this.applyRendererQuality();
-    this.ui.toast('Grafik wird beim nächsten Rennen vollständig übernommen.');
+    this.ui.toast('Graphics settings fully apply from the next race.');
   }
 
   resize() {
@@ -196,7 +203,7 @@ export class Game {
   /** baut eine Welt; gibt false zurück, wenn inzwischen ein neuerer Ladevorgang gestartet wurde */
   async loadWorld(settings, layout, text) {
     const seq = this.loadSeq = (this.loadSeq || 0) + 1;
-    this.ui.showLoading(text || 'Strecke wird gebaut …');
+    this.ui.showLoading(text || 'Building track …');
     await nextFrame();
     if (seq !== this.loadSeq) return false;
     this.clearCars();
@@ -211,7 +218,7 @@ export class Game {
     this.screenfx.setWeather(world, this.quality);
     this.gripSpeed = Math.sqrt(world.grip);
     if (this.post) this.post.setScene(world.scene, this.camera);
-    this.ui.setLoading(0.95, 'Shader werden vorbereitet …');
+    this.ui.setLoading(0.95, 'Preparing shaders …');
     await nextFrame();
     try {
       if (this.renderer.compileAsync) {
@@ -309,7 +316,7 @@ export class Game {
     if (s.biome === 'winter') s.weather = wr < 0.35 ? 'snow' : wr < 0.5 ? 'blizzard' : 'clear';
     else s.weather = wr < 0.62 ? 'clear' : wr < 0.74 ? 'rain' : wr < 0.84 ? 'storm' : wr < 0.92 ? 'fog' : 'clear';
     const layout = generateLayout(s.seed);
-    if (!(await this.loadWorld(s, layout, 'Welt wird erzeugt …'))) return;
+    if (!(await this.loadWorld(s, layout, 'Generating world …'))) return;
     this.laps = 999;
     this.damageMode = 0;
     this.raceTime = 0;
@@ -375,7 +382,7 @@ export class Game {
     this.lastSolo = { ...r };
     this.ui.hideMenu();
     const layout = this.layoutFor(r);
-    if (!(await this.loadWorld(r, layout, 'Strecke wird gebaut …'))) return;
+    if (!(await this.loadWorld(r, layout, 'Building track …'))) return;
     this.spawnSolo();
     this.beginCountdown();
   }
@@ -420,7 +427,7 @@ export class Game {
     this.screenfx.show(true);
     this.ui.countdown('');
     this.rig.snap();
-    if (this.touch && window.innerHeight > window.innerWidth) this.ui.toast('Tipp: Im Querformat fährt es sich besser.', 3500);
+    if (this.touch && window.innerHeight > window.innerWidth) this.ui.toast('Tip: driving is easier in landscape mode.', 3500);
   }
 
   updateCountdown(dt) {
@@ -434,7 +441,7 @@ export class Game {
     }
     if (this.countT <= 0) {
       this.state = 'race';
-      this.ui.countdown('LOS!', true);
+      this.ui.countdown('GO!', true);
       this.audio.beep(880, 0.45, 0.22);
       this.world.setStartLights(4);
       setTimeout(() => { if (this.state === 'race') this.ui.countdown(''); }, 900);
@@ -444,8 +451,8 @@ export class Game {
   carEvent(car, type, data) {
     if (this.mode === 'attract') return;
     if (type === 'lap' && car === this.player && !car.finished) {
-      if (this.laps > 1 && car.lap === this.laps - 1) this.ui.flash('LETZTE RUNDE!', 'last', 1800);
-      else if (data.best && car.lapTimes.length > 1) this.ui.flash(`BESTE RUNDE ${fmtTime(data.time)}`, 'best', 1800);
+      if (this.laps > 1 && car.lap === this.laps - 1) this.ui.flash('FINAL LAP!', 'last', 1800);
+      else if (data.best && car.lapTimes.length > 1) this.ui.flash(`BEST LAP ${fmtTime(data.time)}`, 'best', 1800);
     }
     if (type === 'finish') this.carFinished(car);
   }
@@ -457,7 +464,7 @@ export class Game {
     if (car === this.player) {
       const place = this.ranking().indexOf(car) + 1;
       this.state = 'post';
-      this.ui.flash(`ZIEL! Platz ${place}`, 'finish', 3800);
+      this.ui.flash(`FINISH! ${ordinal(place)} place`, 'finish', 3800);
       this.audio.fanfare();
       this.confetti(car);
       this.vibrate([60, 40, 60, 40, 120]);
@@ -467,7 +474,7 @@ export class Game {
         setTimeout(() => {
           if (this.mode === 'mp' && this.state === 'post') {
             this.state = 'results';
-            this.ui.showResults(this.mpRows || this.localRows(), { title: `Platz ${place}`, status: 'Warte auf die anderen Fahrer …', mpClient: true });
+            this.ui.showResults(this.mpRows || this.localRows(), { title: `${ordinal(place)} place`, status: 'Waiting for the other drivers …', mpClient: true });
           }
         }, 3600);
       }
@@ -523,11 +530,11 @@ export class Game {
     const rows = this.localRows();
     const finishedOrEst = rows.slice().sort((a, b) => (a.time ?? a.est ?? 1e9) - (b.time ?? b.est ?? 1e9));
     const place = finishedOrEst.findIndex((r) => r.id === this.myId) + 1;
-    const best = this.player && isFinite(this.player.bestLap) ? ` · Beste Runde ${fmtTime(this.player.bestLap)}` : '';
+    const best = this.player && isFinite(this.player.bestLap) ? ` · Best lap ${fmtTime(this.player.bestLap)}` : '';
     const ls = this.lastSolo;
     const lm = (ls.track || (ls.custom ? 'custom' : 'seed'));
-    const tname = lm === 'map' && mapById(ls.map) ? `„${mapById(ls.map).name}“` : lm === 'custom' && ls.custom ? `„${ls.custom.name}“` : ls.seed ? `Strecke Nr. ${ls.seed}` : 'Kenney-Originalkurs';
-    this.ui.showResults(finishedOrEst, { title: place === 1 ? 'Sieg! Platz 1' : `Platz ${place} von ${rows.length}`, status: `${tname}${best}`, again: 'Nochmal', editor: this.testing });
+    const tname = lm === 'map' && mapById(ls.map) ? `“${mapById(ls.map).name}”` : lm === 'custom' && ls.custom ? `“${ls.custom.name}”` : ls.seed ? `Track no. ${ls.seed}` : 'Kenney original circuit';
+    this.ui.showResults(finishedOrEst, { title: place === 1 ? 'Victory! 1st place' : `${ordinal(place)} place of ${rows.length}`, status: `${tname}${best}`, again: 'Again', editor: this.testing });
   }
 
   resultsAgain() {
@@ -580,11 +587,11 @@ export class Game {
     this.damageMode = r.damage ?? 1;
     this.lastSolo = r;
     this.state = 'loading';
-    if (!(await this.loadWorld(r, layout, 'Teststrecke wird gebaut …'))) return;
+    if (!(await this.loadWorld(r, layout, 'Building test track …'))) return;
     if (!this.testing) return;
     this.spawnSolo();
     this.beginCountdown();
-    this.ui.flash('PROBEFAHRT', '', 1200);
+    this.ui.flash('TEST DRIVE', '', 1200);
   }
 
   backToEditor() {
@@ -609,7 +616,7 @@ export class Game {
     this.rig.mode = (this.rig.mode + 1) % CAM_MODES.length;
     this.settings.cam = this.rig.mode;
     this.saveSettings();
-    this.ui.flash(`Kamera: ${CAM_MODES[this.rig.mode].name}`, '', 900);
+    this.ui.flash(`Camera: ${CAM_MODES[this.rig.mode].name}`, '', 900);
     this.ui.updatePauseButtons();
   }
 
@@ -618,15 +625,15 @@ export class Game {
     if (!d.fullscreenElement) {
       d.documentElement.requestFullscreen().then(() => {
         if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
-      }).catch(() => this.ui.toast('Vollbild wird hier nicht unterstützt.'));
+      }).catch(() => this.ui.toast('Fullscreen is not supported here.'));
     } else d.exitFullscreen().catch(() => {});
   }
 
   // ------------------------------------------------------------ Multiplayer: Host
   async hostRoom() {
     const st = document.getElementById('mp-status');
-    if (!Net.available()) { st.textContent = 'Multiplayer ist hier nicht verfügbar (WebRTC blockiert). Auf GitHub Pages funktioniert es.'; return; }
-    st.textContent = 'Raum wird erstellt …';
+    if (!Net.available()) { st.textContent = 'Multiplayer is not available here (WebRTC is blocked). It works on GitHub Pages.'; return; }
+    st.textContent = 'Creating room …';
     try {
       await this.net.host();
     } catch (e) {
@@ -642,13 +649,13 @@ export class Game {
     };
     this.raceId = 0;
     this.ui.showLobby();
-    this.ui.toast(`Raum ${this.net.code} erstellt`);
+    this.ui.toast(`Room ${this.net.code} created`);
   }
 
   previewHint() {
     let framed = false;
     try { framed = window.self !== window.top; } catch { framed = true; }
-    return framed ? ' Hinweis: In eingebetteten Vorschauen ist Multiplayer oft gesperrt – auf GitHub Pages funktioniert er.' : '';
+    return framed ? ' Note: multiplayer is often blocked in embedded previews – it works on GitHub Pages.' : '';
   }
 
   broadcastLobby() {
@@ -668,13 +675,13 @@ export class Game {
   hostMsg(m, id) {
     switch (m.t) {
       case 'hello': {
-        if (m.v !== CONFIG.PROTOCOL) { this.net.sendTo(id, { t: 'reject', reason: 'Andere Spielversion – bitte Seite neu laden.' }); return; }
+        if (m.v !== CONFIG.PROTOCOL) { this.net.sendTo(id, { t: 'reject', reason: 'Different game version – please reload the page.' }); return; }
         const p = { id, name: clean(m.name), type: CAR_TYPES[m.type] ? m.type : 'pickup', color: okColor(m.color) ? m.color : CAR_COLORS[id % CAR_COLORS.length], livery: cleanLivery(m.livery) };
         const i = this.lobby.players.findIndex((x) => x.id === id);
         if (i >= 0) this.lobby.players[i] = p; else this.lobby.players.push(p);
         this.net.sendTo(id, { t: 'welcome', id });
         this.broadcastLobby();
-        this.ui.toast(`${p.name} ist beigetreten`);
+        this.ui.toast(`${p.name} joined`);
         break;
       }
       case 'car': {
@@ -725,7 +732,7 @@ export class Game {
       this.cars = this.cars.filter((c) => c !== car);
       this.net.broadcast({ t: 'left', id });
     }
-    if (p) this.ui.toast(`${p.name} hat den Raum verlassen`);
+    if (p) this.ui.toast(`${p.name} left the room`);
     this.broadcastLobby();
     if (this.state === 'mpwait') this.checkAllLoaded();
     if (RACE_STATES.has(this.state)) this.hostResultsChanged();
@@ -736,7 +743,7 @@ export class Game {
     if (!this.net.isHost || !L || this.starting) return;
     this.starting = true;
     const r = this.refreshCustom({ ...L.settings });
-    if (r.track === 'custom' && !(r.custom && r.custom.layout)) { this.ui.toast('Wähle zuerst eine Strecke.', 3000); this.starting = false; return; }
+    if (r.track === 'custom' && !(r.custom && r.custom.layout)) { this.ui.toast('Choose a track first.', 3000); this.starting = false; return; }
     if (r.custom) { L.settings = { ...r }; }
     const layout = this.layoutFor(r);
     const entries = [];
@@ -803,9 +810,9 @@ export class Game {
     const place = rows.findIndex((r) => r.id === this.myId) + 1;
     const host = this.net.isHost;
     this.ui.showResults(rows, {
-      title: place ? `Platz ${place} von ${rows.length}` : 'Ergebnis',
-      status: final ? (host ? 'Starte ein neues Rennen aus der Lobby.' : 'Warte auf den Host …') : 'Warte auf die anderen Fahrer …',
-      again: 'Zur Lobby', mpClient: !host,
+      title: place ? `${ordinal(place)} place of ${rows.length}` : 'Results',
+      status: final ? (host ? 'Start a new race from the lobby.' : 'Waiting for the host …') : 'Waiting for the other drivers …',
+      again: 'To lobby', mpClient: !host,
     });
   }
 
@@ -824,9 +831,9 @@ export class Game {
   async joinRoom(code) {
     const st = document.getElementById('mp-status');
     code = (code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (code.length < 4) { st.textContent = 'Bitte den Raum-Code eingeben.'; return; }
-    if (!Net.available()) { st.textContent = 'Multiplayer ist hier nicht verfügbar (WebRTC blockiert). Auf GitHub Pages funktioniert es.'; return; }
-    st.textContent = `Verbinde mit Raum ${code} …`;
+    if (code.length < 4) { st.textContent = 'Please enter the room code.'; return; }
+    if (!Net.available()) { st.textContent = 'Multiplayer is not available here (WebRTC is blocked). It works on GitHub Pages.'; return; }
+    st.textContent = `Connecting to room ${code} …`;
     try {
       await this.net.join(code);
     } catch (e) {
@@ -844,7 +851,7 @@ export class Game {
   async clientMsg(m) {
     switch (m.t) {
       case 'welcome': this.myId = m.id; this.ui.renderLobby(); break;
-      case 'reject': this.ui.toast(m.reason || 'Beitritt abgelehnt.', 4500); this.leaveRoom(); this.ui.go('p-mp'); break;
+      case 'reject': this.ui.toast(m.reason || 'Join request declined.', 4500); this.leaveRoom(); this.ui.go('p-mp'); break;
       case 'lobby': {
         const was = this.lobby && this.lobby.state;
         this.lobby = m.lobby;
@@ -861,11 +868,11 @@ export class Game {
         this.mpEnded = false;
         this.mpRows = null;
         const lay = m.layout && m.layout.custom ? sanitizeLayout(m.layout) : m.layout;
-        if (!lay || !Array.isArray(lay.cells)) { this.ui.toast('Die Strecke des Hosts ist ungültig.', 4000); return; }
+        if (!lay || !Array.isArray(lay.cells)) { this.ui.toast('The host\'s track is invalid.', 4000); return; }
         let ok = false;
         try { ok = await this.startMpRace(m.settings, lay, m.grid); } catch (e) { console.error(e); }
         if (m.raceId !== this.raceId) break;          // inzwischen schon ein neues Rennen
-        if (!ok) { this.ui.hideLoading(); this.ui.toast('Die Strecke konnte nicht geladen werden.', 4500); this.ui.showLobby(); break; }
+        if (!ok) { this.ui.hideLoading(); this.ui.toast('The track could not be loaded.', 4500); this.ui.showLobby(); break; }
         this.net.send({ t: 'loaded', raceId: m.raceId });
         if (this.goPending) this.beginCountdown();
         break;
@@ -914,7 +921,7 @@ export class Game {
     this.ui.hideResults();
     this.results = new Map();
     this.mpEnded = false;
-    if (!(await this.loadWorld(r, layout, 'Strecke wird gebaut …'))) return false;
+    if (!(await this.loadWorld(r, layout, 'Building track …'))) return false;
     const host = this.net.isHost;
     const es = entries.map((e) => ({ ...e, kind: e.id === this.myId ? 'local' : (e.id >= 100 && host ? 'bot' : 'remote') }));
     this.spawnCars(es);
@@ -923,7 +930,7 @@ export class Game {
     this.ui.showTouch(this.touch);
     this.input.setTouchEnabled(this.touch);
     this.screenfx.show(true);
-    this.ui.flash('Warte auf alle Spieler …', '', 20000);
+    this.ui.flash('Waiting for all players …', '', 20000);
     return true;
   }
 
@@ -1019,13 +1026,13 @@ export class Game {
     // Ereignisse
     if (P) {
       for (const e of P.events) {
-        if (e.type === 'driftBoost') { this.audio.whoosh(); this.ui.flash('DRIFT-BOOST!', 'boost', 900); this.vibrate(25); }
+        if (e.type === 'driftBoost') { this.audio.whoosh(); this.ui.flash('DRIFT BOOST!', 'boost', 900); this.vibrate(25); }
         if (e.type === 'pad') { this.audio.whoosh(); this.vibrate(15); }
         if (e.type === 'water') { this.audio.splash(); this.audio.splash(); this.screenfx.splash(Math.round(14 + e.speed * 1.2), 'water'); this.vibrate(35); this.rig.bump(0.15); }
         if (e.type === 'puddle') { this.audio.splash(); this.screenfx.splash(Math.round(10 + e.speed)); this.vibrate(20); }
         if (e.type === 'bump') { this.audio.thump(Math.min(1, e.speed / 20)); this.rig.bump(0.08 + e.speed * 0.006); this.vibrate(18); }
         if (e.type === 'jump') { this.audio.whoosh(); }
-        if (e.type === 'land') { this.audio.thump(Math.min(1, e.power / 7)); this.audio.impact(Math.min(5, e.power * 0.6)); this.rig.bump(Math.min(0.5, 0.1 + e.power * 0.04)); this.screenfx.hit(e.power * 0.6); this.vibrate(Math.min(70, 20 + e.power * 5)); if (e.air > 0.45) this.ui.flash('SPRUNG!', 'boost', 700); }
+        if (e.type === 'land') { this.audio.thump(Math.min(1, e.power / 7)); this.audio.impact(Math.min(5, e.power * 0.6)); this.rig.bump(Math.min(0.5, 0.1 + e.power * 0.04)); this.screenfx.hit(e.power * 0.6); this.vibrate(Math.min(70, 20 + e.power * 5)); if (e.air > 0.45) this.ui.flash('AIRTIME!', 'boost', 700); }
       }
     }
     for (const c of cars) c.events.length = 0;
@@ -1048,7 +1055,7 @@ export class Game {
     if (!this.world) return;
     const w = this.world;
     if (this.input.consume('cam') && this.mode !== 'attract') this.cycleCamera();
-    if (this.input.consume('mute')) { this.settings.sound = !this.settings.sound; this.saveSettings(); this.audio.setEnabled(this.settings.sound); this.ui.toast(this.settings.sound ? 'Sound an' : 'Sound aus'); }
+    if (this.input.consume('mute')) { this.settings.sound = !this.settings.sound; this.saveSettings(); this.audio.setEnabled(this.settings.sound); this.ui.toast(this.settings.sound ? 'Sound on' : 'Sound off'); }
     if (this.input.consume('pause') && (this.state === 'race' || this.state === 'countdown' || this.state === 'post')) this.togglePause();
     let focusCar = this.player;
     if (!this.paused) {
@@ -1145,7 +1152,7 @@ export class Game {
     });
     if (this.frame % 12 === 0) this.ui.standings(rank.map((c) => ({ id: c.id, name: c.name, color: c.color })), this.myId);
     if (this.frame % 2 === 0) this.ui.drawMinimap(this.cars, this.myId);
-    if (this.state === 'race' && p.wrongWayT > 1.2 && !p.finished && this.frame % 30 === 0) this.ui.flash('FALSCHE RICHTUNG!', 'warn', 700);
+    if (this.state === 'race' && p.wrongWayT > 1.2 && !p.finished && this.frame % 30 === 0) this.ui.flash('WRONG WAY!', 'warn', 700);
   }
 
   render() {

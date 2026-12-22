@@ -31,7 +31,7 @@ export function loadAssets(renderer, onProgress) {
       done++;
       onProgress && onProgress(done / keys.length);
       resolve(t);
-    }, undefined, () => reject(new Error('Textur fehlt: ' + url)));
+    }, undefined, () => reject(new Error('Texture missing: ' + url)));
   }))).then(() => {
     TEX.foliage.wrapS = TEX.foliage.wrapT = THREE.ClampToEdgeWrapping;
     return TEX;
