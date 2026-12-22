@@ -738,3 +738,23 @@ body.editing #vignette { display: none; }
 .sw-pick input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 .garage .g-paint { height: 40px; font-size: 13px; background: linear-gradient(100deg, rgba(232,50,46,0.9), rgba(184,25,27,0.9)) !important; color: #fff; }
 @media (max-height: 520px) { .pp-stage { height: 118px; margin: -8px 0 -8px; } .pp-stage img { width: 210px; } }
+
+/* ---------- Poki build: open lobby browser ---------- */
+body:not(.poki) .only-poki { display: none !important; }
+body.poki .only-web { display: none !important; }
+.rooms-box { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; background: rgba(0,0,0,0.22); border: 1px solid var(--line); }
+.rooms-head { display: flex; align-items: center; gap: 10px; }
+.rooms-head b { font: italic 800 15px var(--font); letter-spacing: 0.06em; text-transform: uppercase; }
+.rooms-head span { flex: 1; font-size: 13px; color: var(--muted); }
+.rooms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+.rooms li { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-radius: 10px; background: var(--chip); border: 1px solid transparent; }
+.rooms li.racing { opacity: 0.85; }
+.rooms li .r-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rooms li .r-main b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rooms li .r-main small { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rooms li .r-cnt { font: 18px var(--head); color: var(--accent); min-width: 42px; text-align: right; }
+.rooms li .r-state { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; background: rgba(80,220,120,0.18); color: #7dffa6; }
+.rooms li.racing .r-state { background: rgba(255,150,40,0.18); color: #ffb36b; }
+.rooms li .btn { flex: none; }
+.rooms .r-empty { justify-content: center; color: var(--muted); font-size: 14px; padding: 14px 10px; background: transparent; border: 1px dashed var(--line); }
+.join-label { font-size: 13px; color: var(--muted); margin-bottom: -6px; }

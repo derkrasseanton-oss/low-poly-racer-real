@@ -35,7 +35,7 @@ export class Input {
     this.rects = null;
     const typing = (e) => e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA');
     window.addEventListener('keydown', (e) => {
-      if (typing(e)) return;
+      if (typing(e) || this.blocked) return;
       const k = KEYMAP[e.code];
       if (k) { this.keys.add(k); e.preventDefault(); this.lastDevice = 'keyboard'; }
       const a = ACTIONS[e.code];

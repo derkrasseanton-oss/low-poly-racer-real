@@ -5,6 +5,8 @@ import { loadSavedTracks, dataToLayout } from './editor.js';
 import { MAPS, mapById, mapLayout } from './maps.js';
 import { CAM_MODES } from './camera.js';
 import { renderCarThumb, KENNEY, cleanLivery, PATTERNS, FINISHES, DEFAULT_LIVERY } from './kenney.js';
+import { IS_POKI } from './platform.js';
+import { Poki } from './poki.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -37,6 +39,8 @@ export class UI {
     this.flashT = null;
     this.msgQueue = [];
     this.lastHud = {};
+    this.roomsN = 0;
+    if (IS_POKI) this.setupPoki();
     this.bindMenu();
     this.bindOverlays();
     this.mini = $('minimap');
@@ -76,6 +80,7 @@ export class UI {
       const code = $('in-code');
       if (!code.value && this.game.pendingRoom) code.value = this.game.pendingRoom;
     }
+    if (IS_POKI) { if (id === 'p-mp') this.startRooms(); else this.stopRooms(); }
     const scroller = document.querySelector('#menu .menu-side');
     if (scroller) scroller.scrollTop = 0;
   }
@@ -121,6 +126,19 @@ export class UI {
     $('btn-share').addEventListener('click', () => this.shareInvite());
     if (!navigator.share) $('btn-share').style.display = 'none';
     $('btn-lobby-start').addEventListener('click', () => g.hostStartRace());
+    if (IS_POKI) {
+      $('btn-quick').addEventListener('click', () => { g.audio.unlock(); g.quickPlay(); });
+      $('btn-host-public').addEventListener('click', () => { g.audio.unlock(); g.hostRoom({ public: true }); });
+      $('btn-host-private').addEventListener('click', () => { g.audio.unlock(); g.hostRoom({ public: false }); });
+      $('btn-rooms-refresh').addEventListener('click', () => this.refreshRooms(true));
+      $('room-list').addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-code]');
+        if (!b || b.disabled) return;
+        g.audio.unlock();
+        $('in-code').value = b.dataset.code;
+        g.joinRoom(b.dataset.code);
+      });
+    }
     $('btn-leave').addEventListener('click', () => g.leaveRoom());
     const fs = $('btn-fullscreen');
     if (fs) {
@@ -182,12 +200,28 @@ export class UI {
     swatches($('pp-c1'), g.settings.carColor, (c) => { g.settings.carColor = c; g.saveSettings(); g.onCarChanged(); this.paintPreview(); this.renderThumbs(); });
     swatches($('pp-c2'), L.color2, (c) => { L.color2 = c; changed(); });
     seg($('pp-pat'), PATTERNS.map((label, v) => ({ v, label })), L.pattern, (v) => { L.pattern = Number(v); changed(); });
-    seg($('pp-fin'), FINISHES.map((f, v) => ({ v, label: f.label })), L.finish, (v) => { L.finish = Number(v); changed(); });
+    // Poki build: the chrome finish is unlocked once by watching an optional (rewarded) ad
+    const locked = (v) => IS_POKI && FINISHES[v] && FINISHES[v].label === 'Chrome' && !(g.settings.unlocked && g.settings.unlocked.chrome);
+    if (locked(L.finish)) L.finish = 0;
+    seg($('pp-fin'), FINISHES.map((f, v) => ({ v, label: locked(v) ? `▶ ${f.label} (watch ad)` : f.label })), L.finish, async (v) => {
+      v = Number(v);
+      if (locked(v)) {
+        this.renderPaint();
+        const ok = await Poki.rewardedBreak();
+        if (!ok) { this.toast('No ad available right now – please try again later.', 3000); return; }
+        (g.settings.unlocked ||= {}).chrome = true;
+        this.toast('Chrome finish unlocked!', 2500);
+      }
+      L.finish = v; changed();
+      if (this.panel === 'p-paint') this.renderPaint();
+    });
     stepper($('pp-num'), L.number, 0, 99, (v) => { L.number = v; changed(); });
     $('pp-rand').onclick = () => {
       const R = (n) => Math.floor(Math.random() * n);
       g.settings.carColor = CAR_COLORS[R(CAR_COLORS.length)];
-      Object.assign(L, { color2: CAR_COLORS[R(CAR_COLORS.length)], pattern: 1 + R(PATTERNS.length - 1), finish: R(FINISHES.length), number: 1 + R(99) });
+      let fin = R(FINISHES.length);
+      if (locked(fin)) fin = 1;
+      Object.assign(L, { color2: CAR_COLORS[R(CAR_COLORS.length)], pattern: 1 + R(PATTERNS.length - 1), finish: fin, number: 1 + R(99) });
       changed(); this.renderPaint(); this.renderThumbs();
     };
     $('pp-reset').onclick = () => { Object.assign(L, DEFAULT_LIVERY); changed(); this.renderPaint(); };
@@ -252,7 +286,7 @@ export class UI {
       'Press C to switch the camera and R to get back on the track.',
       'Build your own circuits in the Track Editor and test them right away.',
       'On “High” graphics, puddles reflect the world and leaves swirl up.',
-      'Multiplayer: create a room and send the code to your friends.',
+      IS_POKI ? 'Multiplayer: Quick Play drops you into an open room with other drivers.' : 'Multiplayer: create a room and send the code to your friends.',
     ];
     const el = $('menu-tip-text');
     if (!el) return;
@@ -489,28 +523,105 @@ export class UI {
     const host = g.net.isHost;
     this.renderRaceForm($('lobby-form'), L.settings, (r) => g.hostSetSettings(r), !host);
     $('btn-lobby-start').style.display = host ? '' : 'none';
+    if (IS_POKI) {
+      $('lobby-vis-field').style.display = host ? '' : 'none';
+      if (host) {
+        seg($('lobby-vis'), [{ v: 'public', label: 'Public (listed)' }, { v: 'private', label: 'Private (code only)' }], g.net.isPublic ? 'public' : 'private', async (v) => {
+          const ok = await g.net.setPublic(v === 'public');
+          this.toast(ok ? (v === 'public' ? 'Your room is now listed under Open rooms.' : 'Your room is private now – only players with the code can join.') : 'Could not change the visibility.', 3000);
+          this.renderLobby();
+        });
+      }
+    }
+    const n = L.players.length;
+    const pl = `${n} ${n === 1 ? 'player' : 'players'} in the room.`;
     $('lobby-status').textContent = host
-      ? `${L.players.length} ${L.players.length === 1 ? 'player' : 'players'} in the room. Share the code or link with your friends.`
-      : (L.state === 'racing' ? 'A race is in progress – you\'ll join the next one.' : 'Waiting for the host …');
+      ? (IS_POKI
+        ? (g.net.isPublic ? `${pl} Your room is listed under Open rooms – others can join any time.` : `${pl} Private room: share the code or link with your friends.`)
+        : `${pl} Share the code or link with your friends.`)
+      : (L.state === 'racing' ? 'A race is in progress – you\'ll join the next one.' : 'Waiting for the host to start the race …');
   }
 
-  inviteLink() {
+  // ------------------------------------------------------------ Poki: open lobby browser
+  setupPoki() {
+    document.body.classList.add('poki');
+    const code = $('in-code');
+    if (code) code.maxLength = 12;
+    // no links out of the game on Poki: keep the credit as plain text
+    document.querySelectorAll('#menu a[href^="http"]').forEach((a) => a.replaceWith(document.createTextNode(a.textContent)));
+    // Poki's player has its own fullscreen button
+    const fs = $('btn-fullscreen');
+    if (fs) fs.remove();
+  }
+
+  startRooms() {
+    this.stopRooms();
+    this.roomsOn = true;
+    this.renderRooms(null, 'Connecting to the multiplayer server …');
+    this.refreshRooms(true);
+    this.roomsT = setInterval(() => this.refreshRooms(false), 4000);
+  }
+
+  stopRooms() {
+    this.roomsOn = false;
+    clearInterval(this.roomsT);
+    this.roomsT = null;
+  }
+
+  async refreshRooms(manual) {
+    const g = this.game;
+    if (!this.roomsOn || this.roomsBusy || g.net.active || !g.net.list) return;
+    if (document.hidden || !$('menu').classList.contains('show')) return;
+    if (!manual && this.roomsErrAt && performance.now() - this.roomsErrAt < 12000) return; // server unreachable: try less often
+    this.roomsBusy = true;
+    try {
+      const [rooms, online] = await Promise.all([g.net.list(), this.roomsN++ % 4 === 0 || manual ? g.net.online() : Promise.resolve(null)]);
+      if (!this.roomsOn) return;
+      this.roomsErrAt = 0;
+      this.renderRooms(rooms);
+      if (online) $('rooms-online').textContent = `${online} online`;
+    } catch (e) {
+      this.roomsErrAt = performance.now();
+      if (this.roomsOn) this.renderRooms(null, g.netError(e));
+    } finally { this.roomsBusy = false; }
+  }
+
+  renderRooms(rooms, note) {
+    const el = $('room-list');
+    if (!el) return;
+    if (!rooms) { el.innerHTML = `<li class="r-empty">${escapeHTML(note || '')}</li>`; return; }
+    if (!rooms.length) { el.innerHTML = '<li class="r-empty">No open rooms right now. Press Quick Play or create one!</li>'; return; }
+    el.innerHTML = rooms.slice(0, 30).map((r) => {
+      const full = r.players >= r.max;
+      const racing = r.state === 'racing';
+      return `<li class="${racing ? 'racing' : ''}">
+        <div class="r-main"><b>${escapeHTML(r.host)}’s room</b><small>${escapeHTML(r.track || 'Track not chosen yet')}</small></div>
+        <span class="r-state">${racing ? 'Racing' : 'Lobby'}</span>
+        <span class="r-cnt">${r.players}/${r.max}</span>
+        <button type="button" class="btn small" data-code="${escapeHTML(r.code)}"${full ? ' disabled' : ''}>${full ? 'Full' : 'Join'}</button>
+      </li>`;
+    }).join('');
+  }
+
+  async inviteLink() {
+    const code = this.game.net.code || '';
+    if (IS_POKI) return Poki.shareableURL({ room: code });
     const u = new URL(location.href);
     u.search = '';
     u.hash = '';
-    u.searchParams.set('room', this.game.net.code || '');
+    u.searchParams.set('room', code);
     return u.toString();
   }
 
-  copyInvite() {
-    const link = this.inviteLink();
+  async copyInvite() {
+    const link = await this.inviteLink();
     const done = () => this.toast('Link copied!');
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, () => this.toast(link, 6000));
     else this.toast(link, 6000);
   }
 
-  shareInvite() {
-    const link = this.inviteLink();
+  async shareInvite() {
+    const link = await this.inviteLink();
     navigator.share({ title: 'Low Poly Racer', text: `Race with me! Room code: ${this.game.net.code}`, url: link }).catch(() => {});
   }
 

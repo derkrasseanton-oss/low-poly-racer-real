@@ -61,6 +61,20 @@ import { loadAssets } from './assets.js';
 import { loadKenney, fetchKenneySounds } from './kenney.js';
 import { QUALITY } from './config.js';
 import { isTouchDevice } from './util.js';
+import { IS_POKI } from './platform.js';
+import { Poki } from './poki.js';
+
+// Poki: the game runs in an iframe – wheel scrolling must not scroll the Poki page,
+// except inside our own scrollable menus.
+if (IS_POKI) {
+  window.addEventListener('wheel', (e) => {
+    for (let el = e.target; el && el.nodeType === 1 && el !== document.body; el = el.parentElement) {
+      const oy = getComputedStyle(el).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 1) return;
+    }
+    e.preventDefault();
+  }, { passive: false });
+}
 
 function showError(text) {
   const el = document.getElementById('err');
@@ -128,6 +142,7 @@ async function boot() {
   }
   const params = new URLSearchParams(location.search);
   const testMode = params.has('test');
+  const pokiReady = Poki.init();
   const settings = loadSettings();
   let qname = resolveQuality(params.get('q') || settings.quality, isTouchDevice());
   const q = QUALITY[qname];
@@ -153,9 +168,6 @@ async function boot() {
     if (hot && hot.snapshot) hot.snapshot(() => ({ settings: game.settings }));
   } catch { /* egal */ }
 
-  const room = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (room) game.pendingRoom = room;
-
   game.ui.showLoading('Loading textures …');
   fetchKenneySounds();
   await Promise.all([
@@ -163,6 +175,10 @@ async function boot() {
     loadKenney((p) => game.ui.setLoading(0.2 + p * 0.1, 'Loading Kenney models …')),
   ]);
   game.ui.renderGarage();
+  await pokiReady;
+  // invite links: ?room=CODE (on Poki the SDK reads the parameter of the Poki page)
+  const room = (Poki.getURLParam('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (room) game.pendingRoom = room;
   window.__lprBooted = true;
 
   if (testMode) {
@@ -172,11 +188,13 @@ async function boot() {
       render() { game.render(); },
     };
     await game.startAttract();
+    Poki.loadingFinished();
     window.__lprReady = true;
     return;
   }
 
   await game.startAttract();
+  Poki.loadingFinished();
   let last = performance.now();
   const frame = (now) => {
     requestAnimationFrame(frame);

@@ -81,8 +81,16 @@
 
     <section class="panel" id="p-mp">
       <h2>Multiplayer</h2>
-      <p class="hint">Up to 8 players. One player creates a room and sends the code or link to the others. The devices connect directly to each other.</p>
-      <button class="btn primary" id="btn-host">Create room</button>
+      <p class="hint only-web">Up to 8 players. One player creates a room and sends the code or link to the others. The devices connect directly to each other.</p>
+      <button class="btn primary only-web" id="btn-host">Create room</button>
+      <p class="hint only-poki">Race up to 8 players online. Jump into an open room or create your own.</p>
+      <button class="btn primary only-poki" id="btn-quick">Quick Play</button>
+      <div class="row only-poki"><button class="btn" id="btn-host-public">Create room</button><button class="btn" id="btn-host-private">Private room</button></div>
+      <div class="rooms-box only-poki">
+        <div class="rooms-head"><b>Open rooms</b><span id="rooms-online"></span><button class="btn small" id="btn-rooms-refresh" aria-label="Refresh room list">Refresh</button></div>
+        <ul class="rooms" id="room-list"></ul>
+      </div>
+      <label class="join-label only-poki" for="in-code">Got a code from a friend?</label>
       <div class="join">
         <input id="in-code" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code">
         <button class="btn" id="btn-join">Join</button>
@@ -98,6 +106,7 @@
         <strong id="lobby-code">-----</strong>
         <div class="row"><button class="btn small" id="btn-copy">Copy link</button><button class="btn small" id="btn-share">Share</button></div>
       </div>
+      <div class="field only-poki" id="lobby-vis-field"><label>Room visibility</label><div class="seg" id="lobby-vis"></div></div>
       <ul class="players" id="lobby-players"></ul>
       <div id="lobby-form" class="form"></div>
       <p class="status" id="lobby-status"></p>

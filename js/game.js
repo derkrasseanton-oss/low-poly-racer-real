@@ -13,6 +13,9 @@ import { CameraRig, CAM_MODES } from './camera.js';
 import { Input } from './input.js';
 import { AudioFX } from './audio.js';
 import { Net, netErrorText } from './net.js';
+import { LobbyNet, lobbyErrorText } from './lobbynet.js';
+import { IS_POKI } from './platform.js';
+import { Poki } from './poki.js';
 import { UI } from './ui.js';
 import { ScreenFX } from './screenfx.js';
 import { RNG, nextFrame, isTouchDevice, clamp, fmtTime, hashString } from './util.js';
@@ -60,6 +63,7 @@ export function loadSettings() {
   if (d.race.track === 'map' && !mapById(d.race.map)) d.race.map = 'herbstallee';
   if (!okColor(d.carColor)) d.carColor = CAR_COLORS[0];
   d.livery = cleanLivery(d.livery);
+  if (IS_POKI && d.livery.finish === 3 && !(d.unlocked && d.unlocked.chrome)) d.livery.finish = 0; // chrome: rewarded ad
   if (d.race.damage == null) d.race.damage = 1;
   if (!BIOMES[d.race.biome]) d.race.biome = 'meadow';
   return d;
@@ -75,6 +79,14 @@ export function resolveQuality(q, touch) {
 }
 
 const clean = (s) => String(s || '').replace(/[<>]/g, '').trim().slice(0, 14) || 'Player';
+
+/** short track name for lobby lists and results */
+export function trackLabel(r) {
+  const lm = r.track || (r.custom ? 'custom' : 'seed');
+  if (lm === 'map' && mapById(r.map)) return mapById(r.map).name;
+  if (lm === 'custom' && r.custom) return r.custom.name || 'Custom track';
+  return r.seed ? `Random track ${r.seed}` : 'Kenney circuit';
+}
 
 /** 1st, 2nd, 3rd, 4th … */
 function ordinal(n) {
@@ -98,7 +110,7 @@ export class Game {
     this.audio = new AudioFX();
     this.audio.enabled = this.settings.sound;
     this.audio.volume = this.settings.volume;
-    this.net = new Net();
+    this.net = IS_POKI ? new LobbyNet() : new Net();
     this.ui = new UI(this);
     this.screenfx = new ScreenFX();
     this.screenfx.setEnabled(this.settings.screenfx !== false);
@@ -124,6 +136,12 @@ export class Game {
     this.paused = false;
     this.netAcc = 0;
     this.onCarEvent = (car, type, data) => this.carEvent(car, type, data);
+    Poki.onAd((on) => {
+      this.audio.setAdMuted(on);
+      this.input.blocked = on;
+      this.input.keys.clear();
+      if (this.mode === 'mp' && this.net.active && !this.net.isHost) this.net.send({ t: 'ad', on });
+    });
     this.net.on('message', (m, from) => (this.net.isHost ? this.hostMsg(m, from) : this.clientMsg(m)));
     this.net.on('leave', (id) => this.hostLeave(id));
     this.net.on('hostLost', () => { if (this.mode === 'mp') { this.ui.toast('Lost connection to the host.', 4000); this.quitToMenu(); } });
@@ -300,6 +318,7 @@ export class Game {
 
   // ------------------------------------------------------------ Menü-Hintergrund
   async startAttract() {
+    Poki.gameplayStop();
     this.mode = 'attract';
     this.paused = false;
     this.screenfx.show(false);
@@ -374,6 +393,7 @@ export class Game {
 
   async startSolo() {
     this.testing = false;
+    await Poki.commercialBreak();
     const r = this.refreshCustom(this.settings.race);
     this.mode = 'solo';
     this.myId = 0;
@@ -398,7 +418,10 @@ export class Game {
     this.spawnCars([me, ...bots]);
   }
 
-  restartSolo() {
+  async restartSolo() {
+    if (this.mode !== 'solo' || !this.world) return;
+    this.ui.hidePause(); this.ui.hideResults();
+    if (!this.testing && Poki.active) { this.paused = true; await Poki.commercialBreak(); }
     if (this.mode !== 'solo' || !this.world) return;
     this.paused = false;
     this.ui.hideResults();
@@ -410,6 +433,7 @@ export class Game {
 
   // ------------------------------------------------------------ Countdown / Rennen
   beginCountdown() {
+    Poki.gameplayStart();
     this.state = 'countdown';
     this.countT = 3.25;
     this.lastCount = 4;
@@ -526,6 +550,7 @@ export class Game {
   }
 
   showSoloResults() {
+    Poki.gameplayStop();
     this.state = 'results';
     const rows = this.localRows();
     const finishedOrEst = rows.slice().sort((a, b) => (a.time ?? a.est ?? 1e9) - (b.time ?? b.est ?? 1e9));
@@ -543,10 +568,17 @@ export class Game {
   }
 
   async quitToMenu() {
+    const fromRace = this.mode === 'solo' || this.mode === 'mp';
     this.testing = false;
     this.ui.hidePause(); this.ui.hideResults();
     this.ui.countdown('');
     if (this.mode === 'mp') this.leaveRoom(true);
+    Poki.gameplayStop();
+    if (fromRace && Poki.active) {
+      this.state = 'loading'; this.paused = false;
+      this.ui.showHUD(false); this.ui.showTouch(false); this.screenfx.show(false); this.input.setTouchEnabled(false);
+      await Poki.commercialBreak();
+    }
     await this.startAttract();
   }
 
@@ -559,6 +591,7 @@ export class Game {
     this.input.setTouchEnabled(false);
     this.screenfx.show(false);
     this.state = 'editor';
+    Poki.gameplayStart();
     if (entry && entry.data) {
       this.editor.open(Object.assign({}, JSON.parse(JSON.stringify(entry.data))));
       this.editor.currentId = entry.id || null;
@@ -568,6 +601,7 @@ export class Game {
 
   async closeEditor() {
     this.testing = false;
+    Poki.gameplayStop();
     if (this.mode === 'attract' && this.world) {
       this.state = 'attract';
       this.rig.snap();
@@ -605,10 +639,12 @@ export class Game {
     if (this.mode === 'mp') {
       this.pauseOverlay = on;
       if (on) this.ui.showPause(true); else this.ui.hidePause();
+      if (on) Poki.gameplayStop(); else if (this.state === 'race' || this.state === 'countdown') Poki.gameplayStart();
       return;
     }
     if (this.mode !== 'solo') return;
     this.paused = on;
+    if (on) Poki.gameplayStop(); else Poki.gameplayStart();
     if (on) this.ui.showPause(false, this.testing); else this.ui.hidePause();
   }
 
@@ -630,16 +666,60 @@ export class Game {
   }
 
   // ------------------------------------------------------------ Multiplayer: Host
-  async hostRoom() {
+  netAvailable() {
+    if (this.net.constructor.available()) return true;
+    document.getElementById('mp-status').textContent = IS_POKI
+      ? 'Multiplayer is not available in this browser (WebRTC is blocked).'
+      : 'Multiplayer is not available here (WebRTC is blocked). It works on GitHub Pages.';
+    return false;
+  }
+
+  netError(e) {
+    return IS_POKI ? lobbyErrorText(e) : netErrorText(e) + this.previewHint();
+  }
+
+  /** what the lobby list shows about my room */
+  lobbyInfo() {
+    const L = this.lobby;
+    const r = L ? L.settings : this.settings.race;
+    return { n: clean(this.settings.name), tr: trackLabel(r), st: L && L.state !== 'lobby' ? 'racing' : 'lobby' };
+  }
+
+  pushLobbyInfo() {
+    if (this.net.isHost && this.net.setInfo) this.net.setInfo(this.lobbyInfo());
+  }
+
+  async hostRoom(opts = {}) {
     const st = document.getElementById('mp-status');
-    if (!Net.available()) { st.textContent = 'Multiplayer is not available here (WebRTC is blocked). It works on GitHub Pages.'; return; }
+    if (this.netBusy || !this.netAvailable()) return;
     st.textContent = 'Creating room …';
+    this.netBusy = true;
     try {
-      await this.net.host();
+      await this.net.host({ public: opts.public !== false, info: this.lobbyInfo() });
     } catch (e) {
-      st.textContent = netErrorText(e) + this.previewHint();
+      st.textContent = this.netError(e);
       return;
-    }
+    } finally { this.netBusy = false; }
+    this.enterHostLobby();
+  }
+
+  /** open lobbies: join one, or create a public room */
+  async quickPlay() {
+    const st = document.getElementById('mp-status');
+    if (this.netBusy || !this.netAvailable() || !this.net.quick) return;
+    st.textContent = 'Looking for an open room …';
+    this.netBusy = true;
+    let res;
+    try {
+      res = await this.net.quick(this.lobbyInfo());
+    } catch (e) {
+      st.textContent = this.netError(e);
+      return;
+    } finally { this.netBusy = false; }
+    if (res.created) { this.enterHostLobby(); this.ui.toast('No open room found – you are hosting a new public room.', 3500); } else this.enterClientLobby();
+  }
+
+  enterHostLobby() {
     this.mode = 'mp';
     this.myId = 0;
     this.lobby = {
@@ -649,7 +729,8 @@ export class Game {
     };
     this.raceId = 0;
     this.ui.showLobby();
-    this.ui.toast(`Room ${this.net.code} created`);
+    this.pushLobbyInfo();
+    if (!IS_POKI) this.ui.toast(`Room ${this.net.code} created`);
   }
 
   previewHint() {
@@ -661,6 +742,7 @@ export class Game {
   broadcastLobby() {
     if (!this.net.isHost || !this.lobby) return;
     this.net.broadcast({ t: 'lobby', lobby: this.lobby });
+    this.pushLobbyInfo();
     if (this.ui.panel === 'p-lobby') this.ui.renderLobby();
   }
 
@@ -670,6 +752,7 @@ export class Game {
     this.settings.race = { ...r };
     this.saveSettings();
     this.net.broadcast({ t: 'lobby', lobby: this.lobby });
+    this.pushLobbyInfo();
   }
 
   hostMsg(m, id) {
@@ -716,6 +799,9 @@ export class Game {
         break;
       }
       case 'ping': this.net.sendTo(id, { t: 'pong', ts: m.ts }); break;
+      case 'ad':
+        if (m.on) (this.adWait ||= new Set()).add(id); else if (this.adWait) this.adWait.delete(id);
+        break;
       default: break;
     }
   }
@@ -725,6 +811,7 @@ export class Game {
     const p = this.lobby.players.find((x) => x.id === id);
     this.lobby.players = this.lobby.players.filter((x) => x.id !== id);
     this.netStates.delete(id);
+    if (this.adWait) this.adWait.delete(id);
     const car = this.carById(id);
     if (car) {
       if (car.root.parent) car.root.parent.remove(car.root);
@@ -752,10 +839,12 @@ export class Game {
     const botN = Math.max(0, Math.min(r.bots, 12 - entries.length));
     for (const b of this.pickBotEntries(botN, L.players.map((p) => p.color), slot)) entries.push({ id: b.id, name: b.name, type: b.type, color: b.color, slot: b.slot });
     L.state = 'racing';
+    this.loadWaits = 0;
     this.raceId++;
     this.loadedSet = new Set([0]);
     this.netStates.clear();
     this.net.broadcast({ t: 'lobby', lobby: L });
+    this.pushLobbyInfo();
     this.net.broadcast({ t: 'start', raceId: this.raceId, settings: r, layout, grid: entries });
     await this.startMpRace(r, layout, entries);
     this.starting = false;
@@ -767,6 +856,12 @@ export class Game {
   checkAllLoaded(force = false) {
     if (!this.net.isHost || this.state !== 'mpwait') return;
     const all = this.lobby.players.every((p) => this.loadedSet.has(p.id));
+    // somebody is still watching an ad: give them a little longer (Poki)
+    if (!all && force && this.adWait && this.adWait.size && (this.loadWaits = (this.loadWaits || 0) + 1) <= 2) {
+      clearTimeout(this.loadTimeout);
+      this.loadTimeout = setTimeout(() => this.checkAllLoaded(true), 20000);
+      return;
+    }
     if (all || force) {
       clearTimeout(this.loadTimeout);
       this.net.broadcast({ t: 'go', raceId: this.raceId });
@@ -803,9 +898,18 @@ export class Game {
     this.net.broadcast({ t: 'end', rows });
     this.lobby.state = 'results';
     this.showMpResults(rows, true);
+    this.pushLobbyInfo();
+    this.mpAdBreak();
+  }
+
+  /** ad on the final results screen; the race is over for everybody */
+  mpAdBreak() {
+    if (!Poki.active) return;
+    setTimeout(() => { if (this.mode === 'mp' && this.state === 'results') Poki.commercialBreak(); }, 1800);
   }
 
   showMpResults(rows, final) {
+    Poki.gameplayStop();
     this.state = 'results';
     const place = rows.findIndex((r) => r.id === this.myId) + 1;
     const host = this.net.isHost;
@@ -818,6 +922,7 @@ export class Game {
 
   backToLobby() {
     if (!this.net.isHost || !this.lobby) return;
+    Poki.gameplayStop();
     this.lobby.state = 'lobby';
     this.mpEnded = false;
     this.ui.hideResults();
@@ -832,14 +937,19 @@ export class Game {
     const st = document.getElementById('mp-status');
     code = (code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (code.length < 4) { st.textContent = 'Please enter the room code.'; return; }
-    if (!Net.available()) { st.textContent = 'Multiplayer is not available here (WebRTC is blocked). It works on GitHub Pages.'; return; }
+    if (this.netBusy || !this.netAvailable()) return;
     st.textContent = `Connecting to room ${code} …`;
+    this.netBusy = true;
     try {
       await this.net.join(code);
     } catch (e) {
-      st.textContent = netErrorText(e) + this.previewHint();
+      st.textContent = this.netError(e);
       return;
-    }
+    } finally { this.netBusy = false; }
+    this.enterClientLobby();
+  }
+
+  enterClientLobby() {
     this.mode = 'mp';
     this.myId = -1;
     this.lobby = { state: 'lobby', players: [], settings: { ...this.settings.race } };
@@ -856,6 +966,7 @@ export class Game {
         const was = this.lobby && this.lobby.state;
         this.lobby = m.lobby;
         if (m.lobby.state === 'lobby' && (RACE_STATES.has(this.state) || was === 'results')) {
+          Poki.gameplayStop();
           this.ui.hideResults(); this.ui.showHUD(false); this.ui.showTouch(false); this.screenfx.show(false); this.input.setTouchEnabled(false);
           this.state = 'lobbyIdle';
           this.ui.showLobby();
@@ -873,6 +984,8 @@ export class Game {
         try { ok = await this.startMpRace(m.settings, lay, m.grid); } catch (e) { console.error(e); }
         if (m.raceId !== this.raceId) break;          // inzwischen schon ein neues Rennen
         if (!ok) { this.ui.hideLoading(); this.ui.toast('The track could not be loaded.', 4500); this.ui.showLobby(); break; }
+        await Poki.adDone();
+        if (m.raceId !== this.raceId) break;
         this.net.send({ t: 'loaded', raceId: m.raceId });
         if (this.goPending) this.beginCountdown();
         break;
@@ -899,6 +1012,7 @@ export class Game {
         this.mpRows = m.rows;
         this.mpEnded = true;
         this.showMpResults(m.rows, true);
+        this.mpAdBreak();
         break;
       case 'left': {
         const car = this.carById(m.id);
@@ -935,6 +1049,7 @@ export class Game {
   }
 
   leaveRoom(silent) {
+    Poki.gameplayStop();
     this.net.close();
     this.lobby = null;
     this.netStates.clear();

@@ -64,6 +64,21 @@ You can send this link to friends. It works on PC, tablet and phone.
 - All players must open the same version of the game (same link). An old open page shows "Different game version – please reload the page."
 - If the public PeerJS server is ever overloaded, you can run your own: start `npx peer --port 9000` on a server with Node.js and set `PEER_SERVER` in `js/config.js`, e.g. `{ host: 'your-server.com', port: 443, path: '/', secure: true }`.
 
+## Poki version
+
+The same code also builds a version for [Poki](https://developers.poki.com):
+
+```
+python3 tools/build_poki.py ../low-poly-racer-poki --netlib-id YOUR-POKI-GAME-ID
+```
+
+What is different in the Poki build:
+- **Open lobbies:** multiplayer uses Poki's networking library [Netlib](https://github.com/poki/netlib) instead of PeerJS. The multiplayer menu lists all public rooms (host, track, lobby or racing, players), has **Quick Play** (joins an open room or creates one) and lets the host switch the room between public and private. Joining with a code still works.
+- **Poki SDK:** loading finished, gameplay start/stop, an ad break before single player races, on the final multiplayer results and when leaving a race (sound and keys are off while an ad runs), invite links through Poki and an optional rewarded ad that unlocks the chrome paint finish.
+- No external links, no PeerJS, no web app manifest, and the embedded model copy (`kenney/kenney-data.js`) is left out.
+
+`--netlib-id` is optional (a built-in UUID is used otherwise), but Poki suggests using your Poki game id. Local tests of the Poki build run against stand-ins for the SDK and Netlib, because the real ones only work online.
+
 ## Controls
 
 | Action | PC | Controller | Mobile |
@@ -135,13 +150,17 @@ js/weather.js         rain, thunderstorms, snow, fog, leaves, fireflies …
 js/screenfx.js        drops and frost on the screen
 js/vegetation.js      trees, grass, rocks
 js/effects.js         smoke, sparks, skid marks
-js/net.js             multiplayer (PeerJS)
+js/net.js             multiplayer (PeerJS) for GitHub Pages
+js/lobbynet.js        multiplayer with open lobbies (Poki Netlib) for the Poki build
+js/poki.js            Poki SDK wrapper (ads, gameplay events, invite links); no-op outside Poki
+js/platform.js        which build is running (web or poki)
 js/hq.js              effects of the "High" level (AO, soft shadows, reflections, mud chunks, leaf carpet)
 js/props.js           object catalog of the editor
 js/land.js            self-built landscape (height and ground grid)
 js/ui.js, input.js, audio.js, assets.js, util.js
 kenney/               models, texture, sounds and smoke sprite from Starter Kit Racing
-lib/                  three.js and PeerJS (bundled locally)
+lib/                  three.js, PeerJS and Poki Netlib (bundled locally)
+tools/build_poki.py   builds the Poki version
 assets/               landscape textures (procedurally generated)
 ```
 
@@ -151,4 +170,5 @@ assets/               landscape textures (procedurally generated)
 - Fonts [Russo One](https://fonts.google.com/specimen/Russo+One) and [Exo 2](https://fonts.google.com/specimen/Exo+2) – SIL Open Font License, embedded locally (`assets/fonts/OFL.txt`), so no connection to Google Fonts is needed.
 - [three.js](https://threejs.org) – MIT license (`lib/three-LICENSE.txt`)
 - [PeerJS](https://peerjs.com) – MIT license (`lib/peerjs-LICENSE.txt`)
+- [Poki Netlib](https://github.com/poki/netlib) – ISC license, includes eventemitter3 (MIT) (`lib/netlib-LICENSE.txt`)
 - The landscape textures were generated with `tools/make_textures.py` and may be used freely.

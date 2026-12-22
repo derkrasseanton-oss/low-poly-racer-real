@@ -63,7 +63,7 @@ export class AudioFX {
     try { this.ctx = new AC(); } catch { return; }
     const c = this.ctx;
     this.master = c.createGain();
-    this.master.gain.value = this.enabled ? this.volume : 0;
+    this.master.gain.value = this.level();
     const comp = c.createDynamicsCompressor();
     comp.threshold.value = -14; comp.ratio.value = 4;
     this.master.connect(comp).connect(c.destination);
@@ -103,14 +103,28 @@ export class AudioFX {
     this.loadSamples();
   }
 
+  /** current master level: off while sound is disabled or an ad is playing */
+  level() { return this.enabled && !this.adMuted ? this.volume : 0; }
+
+  applyLevel() {
+    if (this.master) this.master.gain.setTargetAtTime(this.level(), this.ctx.currentTime, 0.05);
+  }
+
   setEnabled(on) {
     this.enabled = on;
-    if (this.master) this.master.gain.setTargetAtTime(on ? this.volume : 0, this.ctx.currentTime, 0.05);
+    this.applyLevel();
   }
 
   setVolume(v) {
     this.volume = v;
-    if (this.master && this.enabled) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
+    this.applyLevel();
+  }
+
+  /** silence everything while an ad is shown (Poki) */
+  setAdMuted(on) {
+    this.adMuted = !!on;
+    if (this.master) this.master.gain.cancelScheduledValues(this.ctx.currentTime);
+    this.applyLevel();
   }
 
   /** speedN 0..1, thr 0..1, slip 0..1 */

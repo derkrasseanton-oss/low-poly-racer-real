@@ -8,7 +8,7 @@ const PART = 5000;            // Zeichen pro Stück (höchstens ~15 KB auch mit 
 const MAX_PARTS = 400;
 let partSeq = 1;
 
-function pieces(msg) {
+export function pieces(msg) {
   const s = JSON.stringify(msg);
   if (s.length <= PART) return [msg];
   const id = partSeq++, n = Math.ceil(s.length / PART), out = [];
@@ -22,7 +22,7 @@ function sendOn(conn, msg) {
 }
 
 /** setzt Stücke wieder zusammen; gibt die fertige Nachricht oder null zurück */
-function assembler() {
+export function assembler() {
   const open = new Map();
   return (msg) => {
     if (msg.t !== '~p') return msg;
